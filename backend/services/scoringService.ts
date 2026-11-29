@@ -268,6 +268,19 @@ export async function undoScoreEvent(
     }
     match.scoreEventSeq = nextSeq;
     match.scoreVersion = nextVersion;
+
+    const event = await bindSession(Event.findById(match.eventId), session).lean();
+    const rules = rulesFromEvent(event ?? {});
+    const provisional = provisionalWinnerFromScores({
+      rules,
+      scoreA: match.scoreA,
+      scoreB: match.scoreB,
+      registrationAId: match.competitorARegistrationId ? String(match.competitorARegistrationId) : null,
+      registrationBId: match.competitorBRegistrationId ? String(match.competitorBRegistrationId) : null,
+    });
+    match.provisionalWinnerRegistrationId = provisional.registrationId as unknown as MatchDoc["provisionalWinnerRegistrationId"];
+    match.provisionalResultMethod = provisional.method;
+
     await match.save(sessionOpts(session));
 
     const actorKind = scorer.kind === "ADMIN" ? "ADMIN" : "JUDGE_SESSION";

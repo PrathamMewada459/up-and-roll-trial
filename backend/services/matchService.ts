@@ -45,8 +45,8 @@ async function writeMatchResult(
 ) {
   const match = await bindSession(Match.findById(matchId), session);
   if (!match) throw new NotFoundError("Match not found.");
-  if (match.status !== "SCHEDULED") {
-    throw new ConflictError("A result can only be recorded for a scheduled match with both competitors set.");
+  if (match.status !== "SCHEDULED" && match.status !== "LIVE" && match.status !== "DELAYED") {
+    throw new ConflictError("A result can only be recorded for an active or scheduled match with both competitors set.");
   }
   const competitorIds = [match.competitorARegistrationId, match.competitorBRegistrationId].map((id) => String(id));
   if (!competitorIds.includes(winnerRegistrationId)) {

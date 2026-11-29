@@ -16,7 +16,8 @@ import { PageBackLink } from "@/components/layout/page-back-link";
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
 export const instant = false;
 
-const UPCOMING_STATUSES = new Set(["PENDING", "SCHEDULED"]);
+const UPCOMING_STATUSES = new Set(["PENDING", "SCHEDULED", "LIVE", "DELAYED"]);
+const RECORDABLE_STATUSES = new Set(["SCHEDULED", "LIVE", "DELAYED"]);
 const COMPLETED_STATUSES = new Set(["COMPLETED", "BYE"]);
 
 type EnrichedMatch = Awaited<ReturnType<typeof listMatchesForEvent>>[number];
@@ -76,7 +77,7 @@ function MatchActions({
           />
         </>
       )}
-      {m.status === "SCHEDULED" && m.competitorARegistrationId && m.competitorBRegistrationId ? (
+      {RECORDABLE_STATUSES.has(m.status) && m.competitorARegistrationId && m.competitorBRegistrationId ? (
         <MatchResultDialog
           eventId={eventId}
           matchId={String(m._id)}

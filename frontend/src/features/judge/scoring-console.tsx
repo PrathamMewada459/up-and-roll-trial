@@ -130,6 +130,7 @@ export function ScoringConsole(props: ConsoleProps) {
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [activeSide, setActiveSide] = useState<"A" | "B">("A");
+  const [pendingOutcome, setPendingOutcome] = useState<{ code: string; label: string } | null>(null);
   const versionRef = useRef(props.scoreVersion);
   useEffect(() => {
     versionRef.current = props.scoreVersion;
@@ -187,6 +188,7 @@ export function ScoringConsole(props: ConsoleProps) {
   };
 
   const busy = Boolean(pendingKey);
+  const isCompleted = props.status === "COMPLETED";
   const lastReversible = [...props.timeline]
     .reverse()
     .find((e) => !e.reversedByEventId && e.type !== "UNDO" && e.type !== "FINALIZE");
@@ -288,11 +290,11 @@ export function ScoringConsole(props: ConsoleProps) {
                 <button
                   key={p.code}
                   type="button"
-                  disabled={busy || !props.rulesReady}
+                  disabled={busy || isCompleted || !props.rulesReady}
                   onClick={() => score(activeSide, p.code, "POINT")}
                   className={cn(
                     "min-h-11 border-2 border-black px-3 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#c8102e] transition-colors",
-                    busy ? "opacity-50" : "bg-white hover:bg-black hover:text-white"
+                    busy || isCompleted ? "opacity-50" : "bg-white hover:bg-black hover:text-white"
                   )}
                 >
                   +{p.points} {p.label}
@@ -311,11 +313,11 @@ export function ScoringConsole(props: ConsoleProps) {
                 <button
                   key={p.code}
                   type="button"
-                  disabled={busy || !props.rulesReady}
+                  disabled={busy || isCompleted || !props.rulesReady}
                   onClick={() => score(activeSide, p.code, "PENALTY")}
                   className={cn(
                     "min-h-11 border-2 border-black px-3 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#000] transition-colors",
-                    busy ? "opacity-50" : "bg-brand-red/10 hover:bg-brand-red hover:text-white"
+                    busy || isCompleted ? "opacity-50" : "bg-brand-red/10 hover:bg-brand-red hover:text-white"
                   )}
                 >
                   {p.label}
@@ -330,33 +332,28 @@ export function ScoringConsole(props: ConsoleProps) {
       <section className="border-2 border-black bg-white p-4 shadow-[6px_6px_0_0_#000]">
         <h2 className="text-display text-lg font-semibold">Finalize</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {props.provisionalWinnerId
-            ? `Provisional: ${props.provisionalMethod || "points"}  confirm with an official outcome.`
-            : "Pick the official outcome when the match ends."}
+          {isCompleted
+            ? "This match is finalized. Scoring is closed."
+            : props.provisionalWinnerId
+              ? `Provisional: ${props.provisionalMethod || "points"}  confirm with an official outcome.`
+              : "Pick the official outcome when the match ends."}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {props.rules.outcomes.map((o) => {
             const needsWinner = o.requiresExplicitWinner;
-            const winner = needsWinner && props.provisionalWinnerId ? props.provisionalWinnerId : null;
+            const missingCompetitors = !props.registrationAId || !props.registrationBId;
             return (
               <button
                 key={o.code}
                 type="button"
-                disabled={busy || !props.rulesReady || (needsWinner && !winner && !props.registrationAId)}
+                disabled={busy || isCompleted || !props.rulesReady || (needsWinner && missingCompetitors)}
                 onClick={() => {
-                  if (needsWinner && !winner) {
-                    const pickA = window.confirm(
-                      `Winner: ${props.competitorAName}? Cancel for ${props.competitorBName}.`
-                    );
-                    const w = pickA ? props.registrationAId : props.registrationBId;
-                    if (!w) {
-                      setError("Winner is required for this outcome.");
-                      return;
-                    }
-                    finalize(o.code, w);
+                  if (needsWinner) {
+                    setPendingOutcome({ code: o.code, label: o.label });
                     return;
                   }
-                  finalize(o.code, winner);
+                  setPendingOutcome(null);
+                  finalize(o.code, null);
                 }}
                 className="min-h-11 border-2 border-black bg-black px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-[4px_4px_0_0_#c8102e] disabled:opacity-50"
               >
@@ -365,12 +362,60 @@ export function ScoringConsole(props: ConsoleProps) {
             );
           })}
         </div>
+        {pendingOutcome && !isCompleted && (
+          <div className="mt-4 border-2 border-black bg-[#f7f4ef] p-3" role="group" aria-label={`Select winner for ${pendingOutcome.label}`}>
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand-red">
+              Select winner · {pendingOutcome.label}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Choose the fighter who won in the match (independent of points).
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {props.registrationAId && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const code = pendingOutcome.code;
+                    setPendingOutcome(null);
+                    finalize(code, props.registrationAId);
+                  }}
+                  className="min-h-10 border-2 border-black bg-white px-3 py-1.5 text-xs font-semibold uppercase tracking-wider hover:bg-black hover:text-white disabled:opacity-50"
+                >
+                  {props.competitorAName} (Corner A)
+                </button>
+              )}
+              {props.registrationBId && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const code = pendingOutcome.code;
+                    setPendingOutcome(null);
+                    finalize(code, props.registrationBId);
+                  }}
+                  className="min-h-10 border-2 border-black bg-white px-3 py-1.5 text-xs font-semibold uppercase tracking-wider hover:bg-black hover:text-white disabled:opacity-50"
+                >
+                  {props.competitorBName} (Corner B)
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setPendingOutcome(null)}
+                className="min-h-10 border border-black/40 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-black/5"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="border-2 border-black bg-white p-4 shadow-[4px_4px_0_0_#000]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wider">Timeline</h2>
-          {lastReversible && (
+          {lastReversible && !isCompleted && (
             <Button
               type="button"
               size="sm"
