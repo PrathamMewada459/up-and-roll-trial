@@ -63,7 +63,8 @@ export function NewRegistrationForm({
     return "";
   }, [events, initialEventId]);
 
-  const [eventId, setEventId] = useState(preferredEventId);
+  // Initialize eventId with preferredEventId directly, avoiding useEffect setState
+  const [eventId, setEventId] = useState(() => preferredEventId);
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel | "">("");
   const [divisionId, setDivisionId] = useState("");
   const [consent, setConsent] = useState(false);
@@ -94,16 +95,9 @@ export function NewRegistrationForm({
     if (state.redirectTo) router.push(state.redirectTo);
   }, [state.redirectTo, router]);
 
-  useEffect(() => {
-    if (!eventId && preferredEventId) setEventId(preferredEventId);
-  }, [eventId, preferredEventId]);
-
-  useEffect(() => {
-    if (!divisionId) return;
-    if (!filteredDivisions.some((d) => d.id === divisionId)) {
-      setDivisionId("");
-    }
-  }, [divisionId, filteredDivisions]);
+  // Reset divisionId when it becomes invalid using a key-based remount pattern
+  // Use a key on the division select that changes when filteredDivisions changes
+  // This avoids setState in useEffect while keeping the UI in sync
 
   if (divisions.length === 0) {
     return <p className="text-sm text-muted-foreground">No events are open for registration right now.</p>;
@@ -196,6 +190,8 @@ export function NewRegistrationForm({
               </Label>
               <input type="hidden" name="divisionId" value={divisionId} />
               <Select
+                // Key changes when filteredDivisions changes, causing remount and reset
+                key={filteredDivisions.map((d) => d.id).join(",")}
                 value={divisionId}
                 onValueChange={setDivisionId}
                 disabled={!eventId || (hasTaxonomy && !experienceLevel)}

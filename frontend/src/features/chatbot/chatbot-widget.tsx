@@ -28,7 +28,10 @@ function TypingDots() {
 }
 
 function Mark({ className }: { className: string }) {
-  return <img src="/logo-mark.png" alt="" width={40} height={48} className={className} />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/logo-mark.png" alt="" width={40} height={48} className={className} />
+  );
 }
 
 function LogoRobot({ small = false, soft = false }: { small?: boolean; soft?: boolean }) {

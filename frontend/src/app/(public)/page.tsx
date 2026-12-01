@@ -31,7 +31,7 @@ export default async function HomePage() {
       </section>
 
       <section id="about-us" className="relative mx-auto max-w-6xl px-4 pb-16 pt-2 sm:px-6 lg:px-8">
-        <AboutStory eventSlug={featured?.slug} />
+        <AboutStory />
       </section>
 
       <HomeFaqSection />

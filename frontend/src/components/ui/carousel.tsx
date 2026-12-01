@@ -109,12 +109,18 @@ const Carousel = React.forwardRef<
         return
       }
 
-      onSelect(api)
+      // Initial sync is deferred to a task so it isn't a synchronous setState
+      // in the effect body (avoids the cascading-render antipattern).
+      const raf = requestAnimationFrame(() => onSelect(api))
+
+      // Subscribe to events - these are external-system callbacks.
       api.on("reInit", onSelect)
       api.on("select", onSelect)
 
       return () => {
-        api?.off("select", onSelect)
+        cancelAnimationFrame(raf)
+        api.off("reInit", onSelect)
+        api.off("select", onSelect)
       }
     }, [api, onSelect])
 

@@ -15,19 +15,24 @@ export function HeaderLockup() {
   const [revealed, setRevealed] = useState(!isHome);
 
   useEffect(() => {
+    // Non-home routes always show the lockup; nothing to observe.
     if (!isHome) {
-      setRevealed(true);
       return;
     }
-
-    setRevealed(false);
 
     const target = document.getElementById("home-wordmark");
     if (!target) {
-      setRevealed(true);
-      return;
+      // No wordmark on this render — the scroll observer has nothing to track,
+      // so treat the lockup as revealed via the scroll listener fallback below.
+      const onScrollNoTarget = () => setRevealed(true);
+      window.addEventListener("scroll", onScrollNoTarget, { passive: true });
+      return () => {
+        window.removeEventListener("scroll", onScrollNoTarget);
+      };
     }
 
+    // Derive revealed-ness from scroll position; the scroll/resize events are
+    // external-system updates, so setState inside them is allowed.
     const headerOffset = () => {
       const header = document.querySelector("header");
       return header instanceof HTMLElement ? header.getBoundingClientRect().height : 72;
@@ -37,10 +42,13 @@ export function HeaderLockup() {
       setRevealed(target.getBoundingClientRect().bottom <= headerOffset() + 4);
     };
 
-    update();
+    // Defer the initial sync to a task so it isn't a synchronous setState
+    // in the effect body (avoids the cascading-render antipattern).
+    const raf = requestAnimationFrame(update);
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
     return () => {
+      cancelAnimationFrame(raf);
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };

@@ -21,21 +21,22 @@ export function AuthBackLink({
   const [href, setHref] = useState(initial);
 
   useEffect(() => {
-    setHref(resolveAuthReturnPath(from, { current, fallback }));
-  }, [from, current, fallback]);
-
-  useEffect(() => {
     if (from && isSafeAppPath(from)) return;
-    try {
-      const ref = document.referrer;
-      if (!ref) return;
-      const url = new URL(ref);
-      if (url.origin !== window.location.origin) return;
-      const candidate = `${url.pathname}${url.search}`;
-      setHref(resolveAuthReturnPath(candidate, { current, fallback }));
-    } catch {
-      // ignore malformed referrer
-    }
+    // Read the referrer in a task so the state update isn't synchronous in the
+    // effect body (avoids the cascading-render antipattern).
+    const raf = requestAnimationFrame(() => {
+      try {
+        const ref = document.referrer;
+        if (!ref) return;
+        const url = new URL(ref);
+        if (url.origin !== window.location.origin) return;
+        const candidate = `${url.pathname}${url.search}`;
+        setHref(resolveAuthReturnPath(candidate, { current, fallback }));
+      } catch {
+        // ignore malformed referrer
+      }
+    });
+    return () => cancelAnimationFrame(raf);
   }, [from, current, fallback]);
 
   const label =

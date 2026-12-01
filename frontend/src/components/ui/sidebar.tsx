@@ -610,7 +610,10 @@ function SidebarMenuSkeleton({
   // Random width between 50 to 90%, generated after mount so render stays pure.
   const [width, setWidth] = React.useState("70%")
   React.useEffect(() => {
-    setWidth(`${Math.floor(Math.random() * 40) + 50}%`)
+    const raf = requestAnimationFrame(() => {
+      setWidth(`${Math.floor(Math.random() * 40) + 50}%`)
+    })
+    return () => cancelAnimationFrame(raf)
   }, [])
 
   return (

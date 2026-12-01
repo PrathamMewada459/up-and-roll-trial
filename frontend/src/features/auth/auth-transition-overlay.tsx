@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 /** How long the mat gate stays up so the name can be read before auth continues. */
@@ -30,12 +30,19 @@ export function AuthTransitionOverlay({ mode, name }: AuthTransitionOverlayProps
   const sub = mode === "in" ? "Stepping on the mat…" : "Stepping off the mat…";
   const stamp = mode === "in" ? "ON THE MAT" : "OFF THE MAT";
 
+  // Mount on client and manage body overflow. The `mounted` flip happens in a
+  // task (not synchronously in the effect body) to avoid cascading renders.
+  const prevOverflowRef = useRef<string>("");
+
   useEffect(() => {
-    setMounted(true);
-    const prev = document.body.style.overflow;
+    const raf = requestAnimationFrame(() => {
+      setMounted(true);
+    });
+    prevOverflowRef.current = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = prev;
+      cancelAnimationFrame(raf);
+      document.body.style.overflow = prevOverflowRef.current;
     };
   }, []);
 

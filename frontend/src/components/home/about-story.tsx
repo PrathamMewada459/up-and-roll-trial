@@ -228,10 +228,8 @@ function AboutPageStory() {
 }
 
 export function AboutStory({
-  eventSlug,
   page = false,
 }: {
-  eventSlug?: string | null;
   showHeading?: boolean;
   page?: boolean;
 }) {

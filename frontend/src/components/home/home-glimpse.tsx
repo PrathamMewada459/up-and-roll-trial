@@ -26,11 +26,9 @@ const NIGHT = [
 export function HomeGlimpse({
   fighting,
   happy,
-  eventSlug,
 }: {
   fighting?: ReactNode;
   happy?: ReactNode;
-  eventSlug?: string | null;
 }) {
   const spots = [
     { href: "/events", title: "Events", body: "The event, the date, and the venue for what is coming up." },

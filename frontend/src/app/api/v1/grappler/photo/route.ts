@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { requireActor } from "@/server/auth/session";
 import { getFighterProfile } from "@/server/services/fighterService";
 import { serveStoredImage } from "@/server/http/serveStoredImage";

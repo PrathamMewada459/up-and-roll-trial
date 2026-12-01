@@ -28,10 +28,6 @@ export function MobileNavToggle({
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
     if (!open) return;
 
     const onKey = (event: KeyboardEvent) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,14 +34,23 @@ export function ActionStatusDialog({
   const [mode, setMode] = useState<"error" | "success" | null>(null);
   const [message, setMessage] = useState("");
 
+  // Use a ref to track if we've already handled the current error/success
+  const handledRef = useRef<{ error?: string; success?: boolean }>({});
+
   useEffect(() => {
-    if (error) {
+    // Only act on new error/success values, not on every render
+    const hasNewError = error && error !== handledRef.current.error;
+    const hasNewSuccess = success && success !== handledRef.current.success;
+
+    if (hasNewError) {
+      handledRef.current = { error, success: false };
       setMode("error");
       setMessage(error);
       setOpen(true);
       return;
     }
-    if (success) {
+    if (hasNewSuccess) {
+      handledRef.current = { error: undefined, success: true };
       setMode("success");
       setMessage(successMessage);
       setOpen(true);

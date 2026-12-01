@@ -19,17 +19,16 @@ const GALLERY = [
 ];
 
 export async function HomeGlimpseSection() {
-  const [events, media] = await Promise.all([cachedPublicEvents(), cachedPublishedMedia()]);
-  const featuredEvent = events.find((event) => event.status === "REGISTRATION_OPEN") ?? events[0] ?? null;
+  const media = await cachedPublishedMedia();
 
   return (
     <HomeGlimpse
-      eventSlug={featuredEvent?.slug}
       fighting={
         <>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {GALLERY.map((shot) => (
               <figure key={shot.src} className="bg-card border-2 border-black rounded-md overflow-hidden shadow-[6px_6px_0_0_#000]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={shot.src} alt={shot.alt} className="w-full h-auto" />
               </figure>
             ))}
@@ -38,6 +37,7 @@ export async function HomeGlimpseSection() {
             <div className="grid sm:grid-cols-3 gap-4 mt-4">
               {media.map((item) => (
                 <figure key={String(item._id)} className="bg-card border-2 border-black rounded-md overflow-hidden shadow-[6px_6px_0_0_#000]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={item.externalUrl} alt={item.caption} className="w-full h-auto" />
                   <figcaption className="px-3 py-2 text-sm">{item.caption}</figcaption>
                 </figure>
@@ -48,6 +48,7 @@ export async function HomeGlimpseSection() {
       }
       happy={
         <figure className="bg-card border-2 border-black rounded-md overflow-hidden shadow-[6px_6px_0_0_#000]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/gallery/happy-medal.jpg" alt="Grappler with a medal beside a friend at the event" className="w-full h-auto" />
         </figure>
       }
