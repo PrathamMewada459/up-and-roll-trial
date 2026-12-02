@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { cachedRankingBoardEntries } from "@/lib/public-reads";
-import { HowRankingsWork } from "@/features/rankings/how-rankings-work";
+import { RankingsMedalShowcase } from "@/features/rankings/ranking-medals";
 import { RankingsBoard, type RankingsLevel } from "@/features/rankings/rankings-board";
 import { SectionBanner } from "@/components/home/section-banner";
 
@@ -22,20 +22,20 @@ export default async function PublicRankingsPage({
 
   return (
     <main className="route-enter min-h-screen bg-background halftone-bg">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mx-auto max-w-7xl px-4 pb-8 pt-10 sm:px-6 sm:pb-10 sm:pt-14 lg:px-8">
+        <div className="flex flex-col gap-6">
           <div>
             <SectionBanner>On the board</SectionBanner>
             <h1 className="text-display text-4xl font-semibold uppercase tracking-wide sm:text-5xl">
               Rankings
             </h1>
           </div>
-          <HowRankingsWork />
+          <RankingsMedalShowcase />
         </div>
       </div>
 
       <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 sm:pb-20 lg:px-8">
-        <RankingsBoard entries={entries} level={level} />
+        <RankingsBoard key={level} entries={entries} level={level} />
       </div>
     </main>
   );

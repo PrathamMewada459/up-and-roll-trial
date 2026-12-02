@@ -21,22 +21,19 @@ export function MobileNavToggle({
   dashboardHref: string | null;
   displayName?: string | null;
 }) {
-  const [open, setOpen] = useState(false);
+  const [openPath, setOpenPath] = useState<string | null>(null);
   const pathname = usePathname();
+  const open = openPath === pathname;
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpen(false);
+        setOpenPath(null);
         buttonRef.current?.focus();
       }
     };
@@ -49,7 +46,7 @@ export function MobileNavToggle({
   }, [open]);
 
   function closeAndReturnFocus() {
-    setOpen(false);
+    setOpenPath(null);
     buttonRef.current?.focus();
   }
 
@@ -69,7 +66,7 @@ export function MobileNavToggle({
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpenPath((value) => (value === pathname ? null : pathname))}
         className={`${comicCell} ${comicCellIdle} min-h-11 min-w-11`}
       >
         {open ? <X className="size-4" /> : <Menu className="size-4" />}
@@ -86,15 +83,11 @@ export function MobileNavToggle({
             </p>
             {links.map((link) => {
               const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
-              const prefetch =
-                link.href === "/events" || link.href === "/rankings" || link.href === "/brackets" || link.href === "/about"
-                  ? true
-                  : undefined;
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  prefetch={prefetch}
+                  prefetch={true}
                   aria-current={active ? "page" : undefined}
                   className={`${comicCell} ${active ? comicCellActive : comicCellIdle} relative min-h-11`}
                   onClick={closeAndReturnFocus}

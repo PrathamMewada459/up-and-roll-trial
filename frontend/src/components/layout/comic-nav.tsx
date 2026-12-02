@@ -5,9 +5,7 @@ import { usePathname } from "next/navigation";
 import { comicCell, comicCellActive, comicCellIdle } from "./comic-cell";
 import { NavLinkPending } from "./nav-link-pending";
 
-/** Primary destinations  full RSC prefetch in production. */
-const PREFETCH_HREFS = new Set(["/events", "/rankings", "/brackets", "/about", "/faq"]);
-
+/** Primary destinations — full RSC prefetch for instant section switching. */
 export function ComicNav({ links }: { links: { href: string; label: string }[] }) {
   const pathname = usePathname();
 
@@ -19,7 +17,7 @@ export function ComicNav({ links }: { links: { href: string; label: string }[] }
           <Link
             key={link.href}
             href={link.href}
-            prefetch={PREFETCH_HREFS.has(link.href) ? true : undefined}
+            prefetch={true}
             aria-current={active ? "page" : undefined}
             className={`${comicCell} ${active ? comicCellActive : comicCellIdle} relative`}
           >

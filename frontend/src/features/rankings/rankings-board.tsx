@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 export type RankingsBoardEntry = {
@@ -145,7 +148,28 @@ export function RankingsBoard({
   entries: RankingsBoardEntry[];
   level: RankingsLevel;
 }) {
-  const inLevel = entries.filter((entry) => entry.level === level);
+  const [activeLevel, setActiveLevel] = useState<RankingsLevel>(level);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const param = new URLSearchParams(window.location.search).get("level")?.toLowerCase();
+      setActiveLevel(param === "intermediate" ? "INTERMEDIATE" : "BEGINNER");
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  function selectLevel(next: RankingsLevel) {
+    if (next === activeLevel) return;
+    setActiveLevel(next);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("level", next.toLowerCase());
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  }
+
+  const inLevel = entries.filter((entry) => entry.level === activeLevel);
   const anyRanked = inLevel.some((entry) => entry.wins + entry.losses > 0);
 
   return (
@@ -153,19 +177,19 @@ export function RankingsBoard({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Division level" className="flex gap-2">
           {(Object.keys(LEVEL_LABEL) as RankingsLevel[]).map((key) => {
-            const active = key === level;
+            const active = key === activeLevel;
             return (
-              <Link
+              <button
                 key={key}
-                href={`/rankings?level=${key.toLowerCase()}`}
-                scroll={false}
-                aria-current={active ? "page" : undefined}
+                type="button"
+                onClick={() => selectLevel(key)}
+                aria-pressed={active}
                 className={`border-2 border-black px-4 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#000] transition-colors ${
                   active ? "bg-brand-red text-white" : "bg-white hover:bg-brand-red/10"
                 }`}
               >
                 {LEVEL_LABEL[key]}
-              </Link>
+              </button>
             );
           })}
         </nav>
@@ -179,13 +203,13 @@ export function RankingsBoard({
           <section key={group.gender} aria-label={`${group.title} divisions`}>
             <h2 className="text-display mb-4 text-3xl font-semibold uppercase tracking-wide">
               {group.title}
-              <span className="ml-3 text-base text-brand-red">{LEVEL_LABEL[level]}</span>
+              <span className="ml-3 text-base text-brand-red">{LEVEL_LABEL[activeLevel]}</span>
             </h2>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {group.bands.map((band) => (
                 <DivisionCard
                   key={band.weightBand}
-                  title={`${group.title} · ${LEVEL_LABEL[level]}`}
+                  title={`${group.title} · ${LEVEL_LABEL[activeLevel]}`}
                   label={band.label}
                   entries={inLevel.filter(
                     (entry) => entry.gender === group.gender && entry.weightBand === band.weightBand
@@ -199,3 +223,4 @@ export function RankingsBoard({
     </div>
   );
 }
+

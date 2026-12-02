@@ -18,11 +18,11 @@ const STEPS = [
   },
   {
     title: "Compete",
-    body: "Every match earns ranking points, and wins count the most.",
+    body: "Positions allocate ranking points: 1st Gold (+5 pts), 2nd Silver (+3 pts), 3rd Bronze (+2 pts), and Competed with no medal (+1 pt).",
   },
   {
     title: "Rank",
-    body: "Until a match in your division is decided, entries show a dot and 00 points. After that, ranks 1, 2, 3 follow the points.",
+    body: "Until a match in your division is decided, entries show a dot and 00 points. After that, 1st (Gold), 2nd (Silver), and 3rd (Bronze) lead the division.",
   },
   {
     title: "Timing",
