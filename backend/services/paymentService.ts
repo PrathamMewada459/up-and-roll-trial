@@ -260,19 +260,101 @@ export async function rejectPayment(actor: Actor, paymentId: string, note: strin
 
 const PAYMENT_QUEUE_LIMIT = 200;
 
-export async function listPaymentQueue(actor: Actor, filterStatus?: PaymentSubmissionDoc["status"]) {
+export async function countPaymentsByStatus(
+  actor: Actor,
+  status: PaymentSubmissionDoc["status"]
+) {
+  assertAdmin(actor);
+  await connectDB();
+  return PaymentSubmission.countDocuments({ status });
+}
+
+export type PaymentQueueFilters = {
+  status?: PaymentSubmissionDoc["status"];
+  eventId?: string;
+  q?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+};
+
+function normalizePaymentQueueFilters(
+  filterStatusOrFilters?: PaymentSubmissionDoc["status"] | PaymentQueueFilters
+): PaymentQueueFilters {
+  if (filterStatusOrFilters == null) return {};
+  if (typeof filterStatusOrFilters === "string") return { status: filterStatusOrFilters };
+  return filterStatusOrFilters;
+}
+
+function parseDayBound(value: string | undefined, endOfDay: boolean): Date | undefined {
+  if (!value?.trim()) return undefined;
+  const raw = value.trim();
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+    ? `${raw}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`
+    : raw;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+export async function listPaymentQueue(
+  actor: Actor,
+  filterStatusOrFilters?: PaymentSubmissionDoc["status"] | PaymentQueueFilters
+) {
   assertAdmin(actor);
   await connectDB();
 
-  const query = filterStatus ? { status: filterStatus } : {};
-  const rows = await PaymentSubmission.find(query).sort({ createdAt: -1 }).limit(PAYMENT_QUEUE_LIMIT).lean();
+  const filters = normalizePaymentQueueFilters(filterStatusOrFilters);
+  const query: Record<string, unknown> = {};
+
+  if (filters.status) query.status = filters.status;
+  if (filters.eventId) {
+    query.eventId = requireObjectId(filters.eventId, "event");
+  }
+
+  const from = parseDayBound(filters.from, false);
+  const to = parseDayBound(filters.to, true);
+  if (from || to) {
+    const createdAt: Record<string, Date> = {};
+    if (from) createdAt.$gte = from;
+    if (to) createdAt.$lte = to;
+    query.createdAt = createdAt;
+  }
+
+  const needle = filters.q?.trim();
+  if (needle) {
+    const re = { $regex: needle, $options: "i" };
+    const [emailMatches, nameMatches] = await Promise.all([
+      User.find({ email: re }).select("_id").limit(100).lean(),
+      FighterProfile.find({ displayName: re }).select("userId").limit(100).lean(),
+    ]);
+    const matchedUserIds = [
+      ...new Set([
+        ...emailMatches.map((u) => String(u._id)),
+        ...nameMatches.map((p) => String(p.userId)),
+      ]),
+    ].map((id) => requireObjectId(id, "user"));
+    query.$or = [
+      { submittedUtr: re },
+      ...(matchedUserIds.length > 0 ? [{ userId: { $in: matchedUserIds } }] : []),
+    ];
+  }
+
+  const limit = Math.min(Math.max(filters.limit ?? PAYMENT_QUEUE_LIMIT, 1), PAYMENT_QUEUE_LIMIT);
+  const rows = await PaymentSubmission.find(query).sort({ createdAt: -1 }).limit(limit).lean();
   const userIds = [...new Set(rows.map((s) => String(s.userId)))];
   const eventIds = [...new Set(rows.map((s) => String(s.eventId)))];
-  const [users, events] = await Promise.all([
+  const [users, events, profiles] = await Promise.all([
     User.find({ _id: { $in: userIds } }).select("email").lean(),
     Event.find({ _id: { $in: eventIds } }).select("name paymentInstructions.currency").lean(),
+    FighterProfile.find({ userId: { $in: userIds } }).select("userId displayName").lean(),
   ]);
-  const userById = new Map(users.map((u) => [String(u._id), { email: u.email }]));
+  const nameByUserId = new Map(profiles.map((p) => [String(p.userId), p.displayName?.trim() || ""]));
+  const userById = new Map(
+    users.map((u) => [
+      String(u._id),
+      { email: u.email, displayName: nameByUserId.get(String(u._id)) || "" },
+    ])
+  );
   const eventById = new Map(
     events.map((e) => [
       String(e._id),

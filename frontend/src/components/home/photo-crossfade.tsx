@@ -97,16 +97,7 @@ export function FightingGallery({
       setIndex((current) => (current + 1) % count);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [count]);
-
-  // Preload the next still so Prev/Next swaps immediately without blank frames.
-  useEffect(() => {
-    if (count < 2) return;
-    const nextStill = stills[(index + 1) % count];
-    if (!nextStill) return;
-    const img = new window.Image();
-    img.src = nextStill.src;
-  }, [count, index, stills]);
+  }, [count, index]);
 
   if (items.length === 0) return null;
 

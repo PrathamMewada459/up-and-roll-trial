@@ -21,6 +21,7 @@ const grapplerProfileSchema = new Schema(
     parentalConsentImageKey: { type: String, default: "", trim: true },
     cityState: { type: String, default: "", trim: true },
     emergencyContactName: { type: String, default: "", trim: true },
+    emergencyContactMobile: { type: String, default: "", trim: true },
     emergencyRelationship: { type: String, default: "", trim: true },
     bloodGroup: { type: String, default: "", trim: true },
     /** Instagram handle without leading @  required on grappler forms. */
@@ -46,6 +47,9 @@ const grapplerProfileSchema = new Schema(
   },
   { timestamps: true }
 );
+
+grapplerProfileSchema.index({ createdAt: -1 });
+grapplerProfileSchema.index({ displayName: 1 });
 
 export type GrapplerProfileDoc = InferSchemaType<typeof grapplerProfileSchema>;
 /** @deprecated Prefer GrapplerProfileDoc */

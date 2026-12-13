@@ -1,5 +1,4 @@
 import "server-only";
-import { cache } from "react";
 import { connectDB } from "@/server/db/connect";
 import { Event, type EventStatus } from "@/server/models/Event";
 import { Division } from "@/server/models/Division";
@@ -275,7 +274,10 @@ export async function updateEventMatCount(actor: Actor, eventId: string, matCoun
 export async function listEventsForAdmin(actor: Actor) {
   assertAdmin(actor);
   await connectDB();
-  return Event.find().sort({ createdAt: -1 }).lean();
+  return Event.find()
+    .sort({ createdAt: -1 })
+    .select("name slug status startDate endDate venue city createdAt")
+    .lean();
 }
 
 /** Admin-dashboard feed: events that haven't started yet, soonest first. */
@@ -286,10 +288,11 @@ export async function listUpcomingEventsForAdmin(actor: Actor, limit = 5) {
   return Event.find({ startDate: { $gte: now } }).sort({ startDate: 1 }).limit(limit).lean();
 }
 
-export const listPublicEvents = cache(async function listPublicEvents() {
+/** Plain async — do not wrap in React `cache()`. Next `"use cache"` cannot await React-cache promises. */
+export async function listPublicEvents() {
   await connectDB();
   return Event.find({ status: { $in: PUBLIC_EVENT_STATUSES } }).sort({ startDate: 1 }).lean();
-});
+}
 
 export async function getEventBySlug(slug: string) {
   await connectDB();

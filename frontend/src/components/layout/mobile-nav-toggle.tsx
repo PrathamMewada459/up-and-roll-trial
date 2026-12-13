@@ -21,19 +21,22 @@ export function MobileNavToggle({
   dashboardHref: string | null;
   displayName?: string | null;
 }) {
-  const [openPath, setOpenPath] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const open = openPath === pathname;
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpenPath(null);
+        setOpen(false);
         buttonRef.current?.focus();
       }
     };
@@ -46,12 +49,12 @@ export function MobileNavToggle({
   }, [open]);
 
   function closeAndReturnFocus() {
-    setOpenPath(null);
+    setOpen(false);
     buttonRef.current?.focus();
   }
 
   return (
-    <div className="ml-auto flex items-center gap-2 md:hidden">
+    <div className="flex items-center gap-2 md:hidden">
       {!dashboardHref && (
         <Link
           href={withFrom("/login", pathname || "/")}
@@ -66,7 +69,7 @@ export function MobileNavToggle({
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpenPath((value) => (value === pathname ? null : pathname))}
+        onClick={() => setOpen((value) => !value)}
         className={`${comicCell} ${comicCellIdle} min-h-11 min-w-11`}
       >
         {open ? <X className="size-4" /> : <Menu className="size-4" />}
@@ -83,11 +86,15 @@ export function MobileNavToggle({
             </p>
             {links.map((link) => {
               const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
+              const prefetch =
+                link.href === "/events" || link.href === "/rankings" || link.href === "/brackets" || link.href === "/about"
+                  ? true
+                  : undefined;
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  prefetch={true}
+                  prefetch={prefetch}
                   aria-current={active ? "page" : undefined}
                   className={`${comicCell} ${active ? comicCellActive : comicCellIdle} relative min-h-11`}
                   onClick={closeAndReturnFocus}

@@ -66,7 +66,7 @@ export const STARTER_FAQS: { question: string; answer: string }[] = [
   {
     question: "How do rankings work?",
     answer:
-      "Rankings follow bracket results: athletes who go further place higher. Early exits place lower. When two athletes lose with no points, the faster loss places lower. Athletes who skip a recent event can drop versus recent participants. Who gets a Super Fight is decided manually by the organisers.",
+      "Match points decide rankings and the Road to Superfight based on medals: Gold +5, Silver +3, Bronze +2, and competed (no medal) +1. Medals only count in brackets with at least 4 athletes. Both semi-final losers earn bronze (+2), with 3rd and 4th decided by submission victories and then total match points. The top 2 in each weight class with at least 8 athletes are offered the Superfight. Position scoring like takedown or back take stays in the event rules.",
   },
   {
     question: "How does live judge scoring work?",

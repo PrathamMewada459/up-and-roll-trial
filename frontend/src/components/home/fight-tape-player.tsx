@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { VideoSoundToggle } from "./video-sound-toggle";
-import { claimVideoPlayback, subscribeOtherVideoPlay } from "./media-coordinator";
 
 export function FightTapePlayer({
   src,
@@ -20,33 +19,11 @@ export function FightTapePlayer({
   portrait?: boolean;
   fill?: boolean;
 }) {
-  const playerId = useId();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
   const [started, setStarted] = useState(false);
 
-  // Stop immediately when any other video on the page starts playing, or when tab hides.
-  useEffect(() => {
-    const unsub = subscribeOtherVideoPlay(playerId, () => {
-      const video = videoRef.current;
-      if (video && !video.paused) {
-        video.pause();
-      }
-    });
-    const onVisibility = () => {
-      if (document.hidden) {
-        videoRef.current?.pause();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      unsub();
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [playerId]);
-
   function startPlayback() {
-    claimVideoPlayback(playerId);
     setStarted(true);
     window.requestAnimationFrame(() => {
       const video = videoRef.current;
@@ -55,17 +32,6 @@ export function FightTapePlayer({
       const play = video.play();
       if (play && typeof play.catch === "function") play.catch(() => undefined);
     });
-  }
-
-  function handleNativePlay() {
-    claimVideoPlayback(playerId);
-  }
-
-  function handleMutedChange(nextMuted: boolean) {
-    setMuted(nextMuted);
-    if (!nextMuted) {
-      claimVideoPlayback(playerId);
-    }
   }
 
   // `fill` stretches to match the sibling column's height, but only once that
@@ -122,12 +88,11 @@ export function FightTapePlayer({
               playsInline
               preload="metadata"
               controls
-              onPlay={handleNativePlay}
             >
               {alt}
             </video>
             <div className="absolute left-2 top-2 z-10">
-              <VideoSoundToggle videoRef={videoRef} muted={muted} onMutedChange={handleMutedChange} />
+              <VideoSoundToggle videoRef={videoRef} muted={muted} onMutedChange={setMuted} />
             </div>
           </>
         )}

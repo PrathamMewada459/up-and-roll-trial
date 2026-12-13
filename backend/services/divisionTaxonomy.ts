@@ -82,6 +82,10 @@ export function roadToSuperFightDivisionSeeds(): TaxonomySeed[] {
 /** Public Superfight / card rules board: mirrors the posted No-Gi tournament sheet. */
 export const EVENT_POINTS_RULES = {
   eventFormat: "No-Gi Grappling",
+  safetyAndAuthenticity: {
+    title: "Safety & Authenticity",
+    body: "Rules created to ensure safety",
+  },
   divisions: {
     title: "Divisions",
     beginner: { title: "Beginner", detail: "White Belts Only" },
@@ -97,7 +101,7 @@ export const EVENT_POINTS_RULES = {
     ],
   },
   scoring: {
-    title: "Scoring system (active in final 3 minutes)",
+    title: "Match scoring system (active in final 3 minutes)",
     points: [
       { label: "Takedown", detail: "2 points" },
       { label: "Sweep", detail: "2 points" },
@@ -111,7 +115,7 @@ export const EVENT_POINTS_RULES = {
   advanced: {
     title: "Intermediate division",
     subtitle: "Blue & Purple Belts",
-    scoringTitle: "Scoring system (active in final 3 minutes)",
+    scoringTitle: "Match scoring system (active in final 3 minutes)",
     permittedTitle: "Permitted submissions",
     permitted: [
       "All Standard Chokes",
@@ -196,7 +200,9 @@ export const EVENT_POINTS_RULES = {
       "Referee decisions are final",
       "Athlete safety takes priority at all times",
       "Organizers reserve the right to merge divisions",
-      "If an athlete declines, is injured, or cannot make weight before the superfight, the fight is offered to the third-best athlete in that weight class",
+      "Road to Superfight match points: Gold +5, Silver +3, Bronze +2, competed (no medal) +1. Medals only count in brackets with at least 4 athletes",
+      "Both semi-final losers place 3rd and each receive bronze (+2). Further ties: more match points in the semi, then longer time before the loss, then higher seed",
+      "A weight class qualifies for Road to Superfight only with 8 or more athletes; top 2 earn the spot. If an athlete declines, is injured, or cannot make weight, the fight is offered to the third-best athlete in that weight class",
       "If an athlete cannot make the weight class they selected on the event day, no money is refunded, but they may change their weight class",
     ],
   },

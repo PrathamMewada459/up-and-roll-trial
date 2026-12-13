@@ -8,6 +8,7 @@ import { AdminEmpty } from "@/features/admin/ui/admin-empty";
 import { AdminSection } from "@/features/admin/ui/admin-section";
 import { AdminStatCard } from "@/features/admin/ui/admin-stat-card";
 import { AdminTimeline, formatTimelineStamp } from "@/features/admin/ui/admin-timeline";
+import { ExportSheetButton } from "@/features/admin/ui/export-sheet-button";
 import { Badge } from "@/components/ui/badge";
 
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
@@ -116,10 +117,10 @@ export default async function AdminOverviewPage() {
         />
         <AdminStatCard
           label="Pending payments"
-          value={data.pendingPayments.length}
+          value={data.pendingPaymentCount}
           href="/admin/payments"
           hint="Needs review"
-          accent={data.pendingPayments.length > 0}
+          accent={data.pendingPaymentCount > 0}
         />
       </div>
 
@@ -155,30 +156,71 @@ export default async function AdminOverviewPage() {
       <div className="grid gap-8 lg:grid-cols-2">
         <AdminSection title="Who came in" actionHref="/admin/grapplers" actionLabel="Roster">
           <AdminTimeline items={entryItems} empty="No sign-ins recorded yet." />
+          <ExportSheetButton
+            filename="upnroll-sign-ins"
+            headers={["When", "Action", "Detail", "Email"]}
+            rows={data.recentEntries.map((a) => [
+              new Date(a.createdAt as Date).toISOString(),
+              actionLabel(a.action),
+              a.detail?.trim() || "",
+              a.actorEmail,
+            ])}
+          />
         </AdminSection>
 
         <AdminSection title="New accounts" actionHref="/admin/grapplers" actionLabel="Grapplers">
           <AdminTimeline items={accountItems} empty="No grappler accounts yet." />
+          <ExportSheetButton
+            filename="upnroll-new-accounts"
+            headers={["Created At", "Display Name", "Email", "Email Verified"]}
+            rows={data.recentAccounts.map((a) => [
+              new Date(a.createdAt).toISOString(),
+              a.displayName.trim(),
+              a.email,
+              Boolean(a.emailVerified),
+            ])}
+          />
         </AdminSection>
 
         <AdminSection title="Profiles" actionHref="/admin/grapplers" actionLabel="Open sheets">
           <AdminTimeline items={profileItems} empty="No profile create/update activity yet." />
+          <ExportSheetButton
+            filename="upnroll-profile-activity"
+            headers={["When", "Action", "Detail", "Email"]}
+            rows={data.recentProfiles.map((a) => [
+              new Date(a.createdAt as Date).toISOString(),
+              actionLabel(a.action),
+              a.detail?.trim() || "",
+              a.actorEmail,
+            ])}
+          />
         </AdminSection>
 
         <AdminSection title="Event registrations" actionHref="/admin/events" actionLabel="Events">
           <AdminTimeline items={registrationItems} empty="No event registrations yet." />
+          <ExportSheetButton
+            filename="upnroll-recent-registrations"
+            headers={["Created At", "Grappler", "Event", "Division", "Status"]}
+            rows={data.recentRegistrations.map((r) => [
+              r.createdAt ? new Date(r.createdAt).toISOString() : "",
+              r.fighterName,
+              r.event?.name ?? "Event",
+              r.division?.name ?? "Division",
+              r.status ?? "",
+            ])}
+          />
         </AdminSection>
 
         <AdminSection title="Needs attention" actionHref="/admin/payments" actionLabel="All payments">
           <div className="space-y-2">
-            {data.pendingPayments.slice(0, 5).map((p) => (
+            {data.pendingPayments.map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-3 border-2 border-black bg-white p-3 shadow-[4px_4px_0_0_#000]">
                 <span className="text-sm font-medium">{p.user?.email ?? "Unknown"}</span>
                 <Badge variant="secondary">{p.event?.name ?? "Event"}</Badge>
               </div>
             ))}
-            {data.pendingPayments.length === 0 && <AdminEmpty>No payments awaiting review.</AdminEmpty>}
-            {data.pendingRequests.slice(0, 3).map((r) => (
+            {data.pendingPaymentCount === 0 && <AdminEmpty>No payments awaiting review.</AdminEmpty>}
+            {data.pendingRequests.map((r) => (
               <Link
                 key={String(r._id)}
                 href="/admin/requests"
@@ -191,6 +233,24 @@ export default async function AdminOverviewPage() {
               </Link>
             ))}
           </div>
+          <ExportSheetButton
+            filename="upnroll-needs-attention"
+            headers={["Category", "Email", "Event / Type", "Details"]}
+            rows={[
+              ...data.pendingPayments.map((p) => [
+                "Pending Payment",
+                p.user?.email ?? "Unknown",
+                p.event?.name ?? "Event",
+                "Awaiting payment verification",
+              ]),
+              ...data.pendingRequests.map((r) => [
+                "Pending Request",
+                r.userEmail,
+                r.type,
+                r.reason,
+              ]),
+            ]}
+          />
         </AdminSection>
 
         <AdminSection title="House activity">
@@ -202,6 +262,16 @@ export default async function AdminOverviewPage() {
               stamp: formatTimelineStamp(a.createdAt as Date),
             }))}
             empty="No activity recorded yet."
+          />
+          <ExportSheetButton
+            filename="upnroll-house-activity"
+            headers={["When", "Action", "Detail", "Actor Email"]}
+            rows={data.recentActivity.map((a) => [
+              new Date(a.createdAt as Date).toISOString(),
+              actionLabel(a.action),
+              a.detail?.trim() || "",
+              a.actorEmail,
+            ])}
           />
         </AdminSection>
       </div>

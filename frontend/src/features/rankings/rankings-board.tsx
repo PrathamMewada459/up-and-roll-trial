@@ -1,6 +1,3 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
 
 export type RankingsBoardEntry = {
@@ -13,6 +10,8 @@ export type RankingsBoardEntry = {
   wins: number;
   losses: number;
   points: number;
+  bestTwoPoints?: number;
+  superfightEligible?: boolean;
 };
 
 export type RankingsLevel = "BEGINNER" | "INTERMEDIATE";
@@ -60,7 +59,10 @@ function DivisionCard({
   const ranked = entries.some((entry) => entry.wins + entry.losses > 0);
   const rows = [...entries].sort((a, b) =>
     ranked
-      ? b.points - a.points || b.wins - a.wins || a.displayName.localeCompare(b.displayName)
+      ? b.points - a.points ||
+        (b.bestTwoPoints ?? 0) - (a.bestTwoPoints ?? 0) ||
+        b.wins - a.wins ||
+        a.displayName.localeCompare(b.displayName)
       : a.displayName.localeCompare(b.displayName)
   );
 
@@ -98,16 +100,23 @@ function DivisionCard({
                   {ranked ? index + 1 : <span className="size-2.5 rotate-45 bg-brand-red" aria-hidden="true" />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  {entry.slug ? (
-                    <Link
-                      href={`/grapplers/${entry.slug}`}
-                      className="block truncate text-sm font-semibold hover:text-brand-red"
-                    >
-                      {entry.displayName}
-                    </Link>
-                  ) : (
-                    <p className="truncate text-sm font-semibold">{entry.displayName}</p>
-                  )}
+                  <div className="flex min-w-0 items-center gap-2">
+                    {entry.slug ? (
+                      <Link
+                        href={`/grapplers/${entry.slug}`}
+                        className="block truncate text-sm font-semibold hover:text-brand-red"
+                      >
+                        {entry.displayName}
+                      </Link>
+                    ) : (
+                      <p className="truncate text-sm font-semibold">{entry.displayName}</p>
+                    )}
+                    {entry.superfightEligible ? (
+                      <span className="shrink-0 border border-brand-red px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-brand-red">
+                        SF
+                      </span>
+                    ) : null}
+                  </div>
                   {entry.academy ? (
                     <p className="truncate text-[11px] uppercase tracking-wide text-muted-foreground">
                       {entry.academy}
@@ -148,28 +157,7 @@ export function RankingsBoard({
   entries: RankingsBoardEntry[];
   level: RankingsLevel;
 }) {
-  const [activeLevel, setActiveLevel] = useState<RankingsLevel>(level);
-
-  useEffect(() => {
-    const onPopState = () => {
-      const param = new URLSearchParams(window.location.search).get("level")?.toLowerCase();
-      setActiveLevel(param === "intermediate" ? "INTERMEDIATE" : "BEGINNER");
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-
-  function selectLevel(next: RankingsLevel) {
-    if (next === activeLevel) return;
-    setActiveLevel(next);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("level", next.toLowerCase());
-      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-    }
-  }
-
-  const inLevel = entries.filter((entry) => entry.level === activeLevel);
+  const inLevel = entries.filter((entry) => entry.level === level);
   const anyRanked = inLevel.some((entry) => entry.wins + entry.losses > 0);
 
   return (
@@ -177,19 +165,19 @@ export function RankingsBoard({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Division level" className="flex gap-2">
           {(Object.keys(LEVEL_LABEL) as RankingsLevel[]).map((key) => {
-            const active = key === activeLevel;
+            const active = key === level;
             return (
-              <button
+              <Link
                 key={key}
-                type="button"
-                onClick={() => selectLevel(key)}
-                aria-pressed={active}
+                href={`/rankings?level=${key.toLowerCase()}`}
+                scroll={false}
+                aria-current={active ? "page" : undefined}
                 className={`border-2 border-black px-4 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#000] transition-colors ${
                   active ? "bg-brand-red text-white" : "bg-white hover:bg-brand-red/10"
                 }`}
               >
                 {LEVEL_LABEL[key]}
-              </button>
+              </Link>
             );
           })}
         </nav>
@@ -203,13 +191,13 @@ export function RankingsBoard({
           <section key={group.gender} aria-label={`${group.title} divisions`}>
             <h2 className="text-display mb-4 text-3xl font-semibold uppercase tracking-wide">
               {group.title}
-              <span className="ml-3 text-base text-brand-red">{LEVEL_LABEL[activeLevel]}</span>
+              <span className="ml-3 text-base text-brand-red">{LEVEL_LABEL[level]}</span>
             </h2>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {group.bands.map((band) => (
                 <DivisionCard
                   key={band.weightBand}
-                  title={`${group.title} · ${LEVEL_LABEL[activeLevel]}`}
+                  title={`${group.title} · ${LEVEL_LABEL[level]}`}
                   label={band.label}
                   entries={inLevel.filter(
                     (entry) => entry.gender === group.gender && entry.weightBand === band.weightBand
@@ -223,4 +211,3 @@ export function RankingsBoard({
     </div>
   );
 }
-

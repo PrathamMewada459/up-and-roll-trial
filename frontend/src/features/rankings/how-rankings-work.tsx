@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleHelp } from "lucide-react";
+import { CircleHelp, ExternalLink } from "lucide-react";
 import {
   Dialog,
   DialogClose,
@@ -14,23 +14,96 @@ import {
 const STEPS = [
   {
     title: "Enter",
-    body: "Once your registration is confirmed, you appear in your division.",
+    body: (
+      <p className="mt-1.5 text-sm leading-relaxed text-black/80">
+        Once your registration is confirmed, you appear in your division and weight class.
+      </p>
+    ),
   },
   {
-    title: "Compete",
-    body: "Positions allocate ranking points: 1st Gold (+5 pts), 2nd Silver (+3 pts), 3rd Bronze (+2 pts), and Competed with no medal (+1 pt).",
+    title: "Fair Brackets",
+    body: (
+      <ul className="mt-1.5 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-black/80">
+        <li>
+          Built by our platform, not by favourites, using age, weight, belt, training years, match record and gym.
+        </li>
+        <li>Teammates are kept apart early where possible.</li>
+        <li>Amateur fighters start in Beginner, pro MMA fighters compete in Intermediate.</li>
+      </ul>
+    ),
   },
   {
-    title: "Rank",
-    body: "Until a match in your division is decided, entries show a dot and 00 points. After that, 1st (Gold), 2nd (Silver), and 3rd (Bronze) lead the division.",
+    title: "Match Points",
+    body: (
+      <p className="mt-1.5 text-sm leading-relaxed text-black/80">
+        Gold +5, Silver +3, Bronze +2, competed (no medal) +1. Medals only count in brackets with at least 4 athletes.
+        These points decide rankings and the Road to Superfight.
+      </p>
+    ),
   },
   {
-    title: "Timing",
-    body: "Timings will determine loser rankings also.",
+    title: "Bronze Medal & Semi-Final Points",
+    body: (
+      <div className="mt-1.5 space-y-2 text-sm leading-relaxed text-black/80">
+        <p>
+          Each semi-final produces one participant who does not advance to the final, so two bronze medallists are
+          recognised. Both receive 2 points each toward the points table.
+        </p>
+        <p>Their final placing (3rd and 4th) is decided as follows:</p>
+        <ul className="list-disc space-y-1.5 pl-4">
+          <li>
+            <span className="font-semibold text-black">Submission victories:</span> a participant who has won by
+            submission is placed ahead of one who has not, regardless of total match points.
+          </li>
+          <li>
+            <span className="font-semibold text-black">Total match points:</span> if neither participant has a
+            submission victory, or both have the same number, the one with the higher total match points takes the
+            higher placing.
+          </li>
+        </ul>
+      </div>
+    ),
   },
   {
-    title: "Superfight",
-    body: "If an athlete declines, is injured, or cannot make weight before the superfight, the fight is offered to the third-best athlete in that weight class.",
+    title: "Ties",
+    body: (
+      <p className="mt-1.5 text-sm leading-relaxed text-black/80">
+        If needed after that: more match points in the semi-final first, then who lasted longer before the loss, then
+        the higher seed.
+      </p>
+    ),
+  },
+  {
+    title: "Belt Promotion",
+    body: (
+      <ul className="mt-1.5 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-black/80">
+        <li>
+          <span className="font-semibold text-black">Before Event 2:</span> old points become 1 participation point per
+          event played. Pick a new weight class and you can still qualify.
+        </li>
+        <li>
+          <span className="font-semibold text-black">Before Event 3:</span> same points rule, but no Superfight in the
+          current three-event framework. Event 3 is your choice whether to participate or not.
+        </li>
+        <li>
+          <span className="font-semibold text-black">After all three events:</span> If you are promoted after announcing
+          the Superfight, your opponent must agree to the fight. If not, the 3rd-ranked athlete gets it. If nobody
+          agrees, it is cancelled and only the promoted athlete will be offered show money. NO BONUS.
+        </li>
+      </ul>
+    ),
+  },
+  {
+    title: "The Superfight",
+    body: (
+      <div className="mt-1.5 space-y-1.5 text-sm leading-relaxed text-black/80">
+        <p>
+          The top 2 in each weight class with enough athletes (minimum 8) are offered the Superfight. Superfight athletes
+          get show money equal to the entry fees they paid for events played, and the winner takes a bonus.
+        </p>
+        <p>Superfight rules differ from regular events.</p>
+      </div>
+    ),
   },
 ];
 
@@ -41,43 +114,59 @@ export function HowRankingsWork() {
       <DialogTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-2 border-2 border-black bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#000] transition-transform hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_0_#000]"
+          className="group inline-flex items-center gap-2 border-2 border-black bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#000] transition-transform hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_0_#000]"
         >
-          <CircleHelp className="size-4 text-brand-red" aria-hidden="true" />
+          <CircleHelp
+            className="size-4 text-brand-red transition-colors group-hover:text-white"
+            aria-hidden="true"
+          />
           How rankings work
         </button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto rounded-none border-2 border-black bg-white p-0 shadow-[8px_8px_0_0_#c8102e] [&>button]:text-white [&>button]:opacity-100">
+      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto rounded-none border-2 border-black bg-white p-0 shadow-[8px_8px_0_0_#c8102e] sm:max-w-xl [&>button]:text-white [&>button]:opacity-100">
         <DialogHeader className="border-b-2 border-black bg-black px-6 py-4 text-left text-white">
           <DialogTitle className="text-display text-2xl font-semibold uppercase tracking-wide">
-            How rankings work
+            Road to Superfight
           </DialogTitle>
           <DialogDescription className="text-sm text-white/75">
-            The board fills in by itself. Here is the short version.
+            Match points fill the board. Here is the short version.
           </DialogDescription>
         </DialogHeader>
 
-        <ol className="space-y-4 px-6 py-5">
+        <ol className="divide-y divide-black/10 px-6 py-5">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="flex gap-4">
+            <li key={step.title} className="flex gap-4 py-4 first:pt-0 last:pb-0">
               <span className="text-display flex size-8 shrink-0 items-center justify-center bg-brand-red text-lg font-semibold text-white">
                 {index + 1}
               </span>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-display text-lg font-semibold uppercase leading-none tracking-wide">
                   {step.title}
                 </p>
-                <p className="mt-1 text-sm leading-relaxed">{step.body}</p>
+                {step.body}
               </div>
             </li>
           ))}
         </ol>
 
-        <p className="border-t-2 border-black bg-[#f3efe8] px-6 py-3 text-xs leading-relaxed text-black/70">
-          Changing divisions starts a new ranking: earlier results do not carry over.
+        <p className="border-t-2 border-black bg-[#f3efe8] px-6 py-3 text-xs leading-relaxed text-black/75">
+          Match scoring for positions (takedown, back take, and the rest) stays in the event rules section.
         </p>
 
-        <div className="flex justify-end border-t-2 border-black px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-black px-6 py-4">
+          <p className="text-xs text-black/75">
+            For more information,{" "}
+            <a
+              href="https://www.instagram.com/p/DgXJ2_fDgwl/?lqvp=MTJnbDJmcWVnbGFvYg=="
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-brand-red underline underline-offset-2 hover:text-black"
+            >
+              click on this link
+              <ExternalLink className="size-3" aria-hidden="true" />
+            </a>
+            .
+          </p>
           <DialogClose asChild>
             <button
               type="button"
