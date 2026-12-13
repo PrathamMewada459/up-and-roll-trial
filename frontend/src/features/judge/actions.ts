@@ -181,11 +181,16 @@ export async function judgeFinalizeAction(_prev: JudgeActionState, formData: For
   if (matchId !== judge.matchId) return { error: "This session cannot score that match." };
 
   try {
-    await finalizeMatchResult(
+    const result = await finalizeMatchResult(
       { kind: "JUDGE_SESSION", judge },
       { matchId, outcomeCode, winnerRegistrationId, idempotencyKey, expectedVersion }
     );
-    invalidatePublicTags(["schedule", "rankings", "fighters", "brackets"]);
+    invalidatePublicTags([
+      "schedule",
+      "rankings",
+      "fighters",
+      `brackets:${String(result.match.divisionId)}`,
+    ]);
     revalidatePath("/judge");
     revalidatePath("/grappler/matches");
     return { ok: true };

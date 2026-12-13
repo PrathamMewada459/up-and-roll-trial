@@ -58,11 +58,13 @@ export async function recalculateRankings(actor: Actor) {
 
 async function recalculateRankingsInTransaction(actorId: string) {
   return withTransaction(async (session) => {
-    const [brackets, decided, allRegistrations] = await Promise.all([
-      bindSession(Bracket.find({}), session).lean(),
-      bindSession(Match.find({ status: { $in: ["COMPLETED", "BYE"] } }), session).lean(),
-      bindSession(Registration.find({}), session).select("userId eventId divisionId").lean(),
-    ]);
+    // MongoDB replica-set transactions disallow concurrent commands on the same ClientSession
+    // (code 117 ConflictingOperationInProgress); run these reads sequentially within the session.
+    const brackets = await bindSession(Bracket.find({}), session).lean();
+    const decided = await bindSession(Match.find({ status: { $in: ["COMPLETED", "BYE"] } }), session).lean();
+    const allRegistrations = await bindSession(Registration.find({}), session)
+      .select("userId eventId divisionId")
+      .lean();
 
     const userIdByRegistrationId = new Map(allRegistrations.map((r) => [String(r._id), String(r.userId)]));
 
@@ -169,47 +171,53 @@ async function recalculateRankingsInTransaction(actorId: string) {
     const newVersion = existingVersion + 1;
     const computedAt = new Date();
 
-    for (const row of aggregated) {
-      const current = await bindSession(
-        RankingRecord.findOne({
-          userId: row.userId,
-          gender: row.gender,
-          weightBand: row.weightBand,
-          experienceLevel: row.experienceLevel,
-        }),
-        session
-      );
-      if (current && current.calculationVersion > existingVersion) {
+    const existingRecords = await bindSession(
+      RankingRecord.find({}).select("userId gender weightBand experienceLevel calculationVersion"),
+      session
+    ).lean();
+    for (const current of existingRecords) {
+      if (current.calculationVersion > existingVersion) {
         throw new ConflictError("Rankings were recalculated by someone else. Run the calculation again.");
       }
+    }
 
-      const payload = {
-        scope: "DIVISION_WEIGHT" as const,
-        gender: row.gender,
-        weightBand: row.weightBand,
-        experienceLevel: row.experienceLevel,
-        wins: row.wins,
-        losses: row.losses,
-        points: row.points,
-        bestTwoPoints: row.bestTwoPoints,
-        eventCount: row.eventCount,
-        calculationVersion: newVersion,
-        computedAt,
-      };
-
-      if (current) {
-        Object.assign(current, payload);
-        await current.save(sessionOpts(session));
-      } else {
-        await RankingRecord.create([{ userId: row.userId, ...payload }], { session });
-      }
+    if (aggregated.length > 0) {
+      await RankingRecord.bulkWrite(
+        aggregated.map((row) => ({
+          updateOne: {
+            filter: {
+              userId: row.userId,
+              gender: row.gender,
+              weightBand: row.weightBand,
+              experienceLevel: row.experienceLevel,
+            },
+            update: {
+              $set: {
+                scope: "DIVISION_WEIGHT" as const,
+                gender: row.gender,
+                weightBand: row.weightBand,
+                experienceLevel: row.experienceLevel,
+                wins: row.wins,
+                losses: row.losses,
+                points: row.points,
+                bestTwoPoints: row.bestTwoPoints,
+                eventCount: row.eventCount,
+                calculationVersion: newVersion,
+                computedAt,
+              },
+              $setOnInsert: {
+                userId: row.userId,
+              },
+            },
+            upsert: true,
+          },
+        })),
+        { session, ordered: false }
+      );
     }
 
     // Drop stale rows from older formulas / scopes no longer produced.
-    const stale = await bindSession(RankingRecord.find({ calculationVersion: { $lt: newVersion } }), session);
-    for (const doc of stale) {
-      await doc.deleteOne(sessionOpts(session));
-    }
+    await RankingRecord.deleteMany({ calculationVersion: { $lt: newVersion } }, sessionOpts(session));
 
     await writeAuditLog(
       {

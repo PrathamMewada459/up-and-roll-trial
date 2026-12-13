@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { MatchResultDialog } from "@/features/matches/match-result-dialog";
 import { ScheduleMatchDialog } from "@/features/matches/schedule-match-dialog";
 import { JudgeCredentialsPanel } from "@/features/matches/judge-credentials-panel";
-import { fetchJudgeCredentialMeta } from "@/features/matches/judge-credential-actions";
+import { getActiveJudgeCredentialMetaForEvent } from "@/server/services/judgeCredentialService";
 import { PageBackLink } from "@/components/layout/page-back-link";
 
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
@@ -21,7 +21,15 @@ const RECORDABLE_STATUSES = new Set(["SCHEDULED", "LIVE", "DELAYED"]);
 const COMPLETED_STATUSES = new Set(["COMPLETED", "BYE"]);
 
 type EnrichedMatch = Awaited<ReturnType<typeof listMatchesForEvent>>[number];
-type JudgeMeta = Awaited<ReturnType<typeof fetchJudgeCredentialMeta>>;
+type JudgeMeta =
+  | {
+      credentialId: string;
+      username: string;
+      generation: number;
+      issuedAt: Date;
+      status: string;
+    }
+  | null;
 
 function groupByDivisionAndRound(matches: EnrichedMatch[]) {
   const byDivision = new Map<string, Map<number, EnrichedMatch[]>>();
@@ -215,11 +223,10 @@ export default async function AdminMatchesPage({ params }: { params: Promise<{ i
     if (err instanceof NotFoundError) notFound();
     throw err;
   }
-  const matches = await listMatchesForEvent(actor, id);
-  const judgeMetaEntries = await Promise.all(
-    matches.map(async (m) => [String(m._id), await fetchJudgeCredentialMeta(String(m._id))] as const)
-  );
-  const judgeMetaByMatch = new Map(judgeMetaEntries);
+  const [matches, judgeMetaByMatch] = await Promise.all([
+    listMatchesForEvent(actor, id),
+    getActiveJudgeCredentialMetaForEvent(actor, id),
+  ]);
   const upcoming = matches.filter((m) => UPCOMING_STATUSES.has(m.status));
   const completed = matches.filter((m) => COMPLETED_STATUSES.has(m.status));
 

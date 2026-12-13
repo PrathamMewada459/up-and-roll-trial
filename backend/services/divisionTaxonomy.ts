@@ -255,6 +255,7 @@ export function noGiTournamentScoringRules() {
     outcomes: [
       { code: "SUBMISSION", label: "Submission", requiresExplicitWinner: true },
       { code: "POINTS", label: "Points", requiresExplicitWinner: false },
+      { code: "REFEREE_DECISION", label: "Referee decision", requiresExplicitWinner: true },
       { code: "DQ", label: "Opponent disqualification", requiresExplicitWinner: true },
       { code: "REF_STOPPAGE", label: "Referee stoppage", requiresExplicitWinner: true },
       { code: "WITHDRAWAL", label: "Opponent withdrawal", requiresExplicitWinner: true },
