@@ -320,7 +320,7 @@ async function advanceWinnerIfApplicable(
   session: DbSession
 ) {
   const bracket = await bindSession(Bracket.findById(bracketId), session);
-  if (!bracket || round + 1 >= bracket.roundsCount) return;
+  if (!bracket || bracket.format === "ROUND_ROBIN" || round + 1 >= bracket.roundsCount) return;
 
   const { round: nextRound, order: nextOrder, slot } = nextSlot(round, order);
   const next = await bindSession(Match.findOne({ bracketId, round: nextRound, order: nextOrder }), session);

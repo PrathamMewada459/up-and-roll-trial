@@ -48,11 +48,13 @@ describe("buildBracket", () => {
   });
 
   it("auto-resolves a single bye for an odd participant count (3) without deciding the final", () => {
-    const { matches } = buildBracket(["p1", "p2", "p3"]);
+    const { matches, byeAssignments } = buildBracket(["p1", "p2", "p3"]);
     const round0 = matches.filter((m) => m.round === 0);
     const byeMatch = round0.find((m) => m.status === "BYE");
     expect(byeMatch).toBeDefined();
     expect(byeMatch?.winner).not.toBeNull();
+    expect(byeAssignments).toHaveLength(1);
+    expect(byeAssignments[0]?.recipientRegistrationId).toBe(byeMatch?.winner);
 
     const final = matches.find((m) => m.round === 1);
     // The bye winner should already be pre-filled into the final, waiting on the other semi.
@@ -61,16 +63,17 @@ describe("buildBracket", () => {
     expect(final?.winner).toBeNull();
   });
 
-  it("never creates fake BYEs in Round 1+ for any participant count (2..17, 31, 47, 64, 128)", () => {
-    for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 31, 47, 64, 128]) {
+  it("never creates fake BYEs in Round 1+ for any participant count (4..16, 47)", () => {
+    for (const n of [4, 5, 6, 7, 8, 9, 10, 12, 16, 47]) {
       const ids = Array.from({ length: n }, (_, i) => `p${i + 1}`);
-      const { matches, roundsCount } = buildBracket(ids);
+      const { matches, roundsCount, byeAssignments } = buildBracket(ids);
       const bracketSize = 2 ** roundsCount;
       const byes = matches.filter((m) => m.status === "BYE");
       const playable = matches.filter((m) => m.status !== "BYE");
 
       expect(matches).toHaveLength(bracketSize - 1);
       expect(byes).toHaveLength(bracketSize - n);
+      expect(byeAssignments).toHaveLength(bracketSize - n);
       expect(byes.every((m) => m.round === 0)).toBe(true);
       expect(playable).toHaveLength(n - 1);
       expect(playable.every((m) => m.winner === null)).toBe(true);

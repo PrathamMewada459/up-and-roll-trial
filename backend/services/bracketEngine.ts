@@ -27,6 +27,14 @@ export type MatchSkeleton = {
   winner: string | null;
 };
 
+export type ByeAssignmentRecord = {
+  round: number;
+  order: number;
+  recipientRegistrationId: string;
+  seedNumber: number;
+  reason: string;
+};
+
 /**
  * Classic recursive bracket-seeding order: seed 1 and 2 can only meet in
  * the final, 1 and 3/4 only in the semis, etc. n must be a power of two.
@@ -89,6 +97,7 @@ function nextPowerOfTwo(n: number): number {
 export function buildBracket(orderedParticipantIds: string[]): {
   roundsCount: number;
   matches: MatchSkeleton[];
+  byeAssignments: ByeAssignmentRecord[];
 } {
   const participantCount = orderedParticipantIds.length;
   if (participantCount < 2) {
@@ -105,6 +114,7 @@ export function buildBracket(orderedParticipantIds: string[]): {
   );
 
   const matches: MatchSkeleton[] = [];
+  const byeAssignments: ByeAssignmentRecord[] = [];
   const round0MatchCount = bracketSize / 2;
 
   // Round 0: pair up slots, auto-resolving byes.
@@ -114,6 +124,17 @@ export function buildBracket(orderedParticipantIds: string[]): {
     const b = slots[i * 2 + 1];
     const isBye = a === null || b === null;
     const winner = isBye ? a ?? b : null;
+
+    if (isBye && winner) {
+      const winnerSeed = a !== null ? seedOrder[i * 2]! : seedOrder[i * 2 + 1]!;
+      byeAssignments.push({
+        round: 0,
+        order: i,
+        recipientRegistrationId: winner,
+        seedNumber: winnerSeed,
+        reason: `Standard bracket BYE for seed #${winnerSeed} (${bracketSize}-slot draw for ${participantCount} athletes).`,
+      });
+    }
 
     matches.push({
       round: 0,
@@ -152,7 +173,7 @@ export function buildBracket(orderedParticipantIds: string[]): {
     carry = nextCarry;
   }
 
-  return { roundsCount, matches };
+  return { roundsCount, matches, byeAssignments };
 }
 
 /** Round/order arithmetic for winner advancement  no stored "next match" pointer needed. */

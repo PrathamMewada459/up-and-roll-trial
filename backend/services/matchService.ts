@@ -85,7 +85,7 @@ async function advanceWinnerIfApplicable(
   session: DbSession
 ) {
   const bracket = await bindSession(Bracket.findById(bracketId), session);
-  if (!bracket || round + 1 >= bracket.roundsCount) return; // final match  nothing downstream
+  if (!bracket || bracket.format === "ROUND_ROBIN" || round + 1 >= bracket.roundsCount) return; // final match or round-robin — nothing downstream
 
   const { round: nextRound, order: nextOrder, slot } = nextSlot(round, order);
   const next = await bindSession(Match.findOne({ bracketId, round: nextRound, order: nextOrder }), session);
@@ -134,7 +134,7 @@ async function correctMatchResultInSession(
 
   const bracket = await bindSession(Bracket.findById(match.bracketId), session);
   let nextMatch = null;
-  if (bracket && match.round + 1 < bracket.roundsCount) {
+  if (bracket && bracket.format !== "ROUND_ROBIN" && match.round + 1 < bracket.roundsCount) {
     const { round: nextRound, order: nextOrder } = nextSlot(match.round, match.order);
     nextMatch = await bindSession(Match.findOne({ bracketId: match.bracketId, round: nextRound, order: nextOrder }), session);
   }

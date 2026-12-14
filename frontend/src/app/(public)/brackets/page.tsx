@@ -133,7 +133,11 @@ export default async function LiveBracketsPage() {
                   {brackets.map((row) => (
                     <div key={row.bracket._id}>
                       <h3 className="mb-4 text-display text-xl font-semibold">{row.division.name}</h3>
-                      <BracketView matches={row.matches} roundsCount={row.bracket.roundsCount} />
+                      <BracketView
+                        matches={row.matches}
+                        roundsCount={row.bracket.roundsCount}
+                        format={row.bracket.format}
+                      />
                     </div>
                   ))}
                 </div>

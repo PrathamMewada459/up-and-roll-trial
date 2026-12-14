@@ -294,7 +294,7 @@ export function ScoringConsole(props: ConsoleProps) {
                   onClick={() => score(activeSide, p.code, "POINT")}
                   className={cn(
                     "min-h-11 border-2 border-black px-3 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#c8102e] transition-colors",
-                    busy || isCompleted ? "opacity-50" : "bg-white hover:bg-black hover:text-white"
+                    busy ? "opacity-50" : "bg-white hover:bg-black hover:text-white"
                   )}
                 >
                   +{p.points} {p.label}
@@ -317,7 +317,7 @@ export function ScoringConsole(props: ConsoleProps) {
                   onClick={() => score(activeSide, p.code, "PENALTY")}
                   className={cn(
                     "min-h-11 border-2 border-black px-3 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#000] transition-colors",
-                    busy || isCompleted ? "opacity-50" : "bg-brand-red/10 hover:bg-brand-red hover:text-white"
+                    busy ? "opacity-50" : "bg-brand-red/10 hover:bg-brand-red hover:text-white"
                   )}
                 >
                   {p.label}
@@ -332,11 +332,9 @@ export function ScoringConsole(props: ConsoleProps) {
       <section className="border-2 border-black bg-white p-4 shadow-[6px_6px_0_0_#000]">
         <h2 className="text-display text-lg font-semibold">Finalize</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {isCompleted
-            ? "This match is finalized. Scoring is closed."
-            : props.provisionalWinnerId
-              ? `Provisional: ${props.provisionalMethod || "points"}  confirm with an official outcome.`
-              : "Pick the official outcome when the match ends."}
+          {props.provisionalWinnerId
+            ? `Provisional: ${props.provisionalMethod || "points"}  confirm with an official outcome.`
+            : "Pick the official outcome when the match ends."}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {props.rules.outcomes.map((o) => {
@@ -363,47 +361,43 @@ export function ScoringConsole(props: ConsoleProps) {
           })}
         </div>
         {pendingOutcome && !isCompleted && (
-          <div className="mt-4 border-2 border-black bg-[#f7f4ef] p-3" role="group" aria-label={`Select winner for ${pendingOutcome.label}`}>
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-red">
-              Select winner · {pendingOutcome.label}
+          <div className="mt-4 border-2 border-black bg-[#f7f4ef] p-4 shadow-[4px_4px_0_0_#000]">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-red">
+              Confirm winner — {pendingOutcome.label}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Choose the fighter who won in the match (independent of points).
+            <p className="mt-1 text-sm text-muted-foreground">
+              Select the official winner explicitly (points leader is never auto-selected for this outcome).
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {props.registrationAId && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    const code = pendingOutcome.code;
-                    setPendingOutcome(null);
-                    finalize(code, props.registrationAId);
-                  }}
-                  className="min-h-10 border-2 border-black bg-white px-3 py-1.5 text-xs font-semibold uppercase tracking-wider hover:bg-black hover:text-white disabled:opacity-50"
-                >
-                  {props.competitorAName} (Corner A)
-                </button>
-              )}
-              {props.registrationBId && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    const code = pendingOutcome.code;
-                    setPendingOutcome(null);
-                    finalize(code, props.registrationBId);
-                  }}
-                  className="min-h-10 border-2 border-black bg-white px-3 py-1.5 text-xs font-semibold uppercase tracking-wider hover:bg-black hover:text-white disabled:opacity-50"
-                >
-                  {props.competitorBName} (Corner B)
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={busy || !props.registrationAId}
+                onClick={() => {
+                  const chosen = pendingOutcome.code;
+                  setPendingOutcome(null);
+                  finalize(chosen, props.registrationAId);
+                }}
+                className="min-h-11 border-2 border-black bg-brand-red px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-[3px_3px_0_0_#000] disabled:opacity-50"
+              >
+                {props.competitorAName} (Corner A)
+              </button>
+              <button
+                type="button"
+                disabled={busy || !props.registrationBId}
+                onClick={() => {
+                  const chosen = pendingOutcome.code;
+                  setPendingOutcome(null);
+                  finalize(chosen, props.registrationBId);
+                }}
+                className="min-h-11 border-2 border-black bg-black px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-[3px_3px_0_0_#c8102e] disabled:opacity-50"
+              >
+                {props.competitorBName} (Corner B)
+              </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => setPendingOutcome(null)}
-                className="min-h-10 border border-black/40 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-black/5"
+                className="min-h-11 border-2 border-black bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-black"
               >
                 Cancel
               </button>

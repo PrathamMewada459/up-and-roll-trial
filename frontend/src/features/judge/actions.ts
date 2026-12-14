@@ -14,6 +14,7 @@ import { Registration } from "@/server/models/Registration";
 import { FighterProfile } from "@/server/models/FighterProfile";
 import { toAppError } from "@/server/http/errors";
 import { headers } from "next/headers";
+import { getClientIp } from "@/server/http/clientIp";
 import { invalidatePublicTags } from "@/lib/public-tags";
 
 export type JudgeActionState = { error?: string; ok?: boolean };
@@ -24,8 +25,8 @@ export async function judgeLoginAction(_prev: JudgeActionState, formData: FormDa
   if (!username || !password) return { error: "Enter the username and password from the organizer." };
 
   try {
-    const h = await headers();
-    await loginJudge(username, password, h.get("user-agent") ?? undefined);
+    const [h, ip] = await Promise.all([headers(), getClientIp()]);
+    await loginJudge(username, password, h.get("user-agent") ?? undefined, ip);
   } catch (err) {
     return { error: toAppError(err).message };
   }
