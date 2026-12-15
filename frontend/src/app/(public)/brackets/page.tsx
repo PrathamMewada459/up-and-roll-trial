@@ -73,7 +73,7 @@ export default async function LiveBracketsPage({
       <div className="relative mx-auto max-w-5xl">
         {!preEvent && (
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <LiveRefresh seconds={8} />
+            <LiveRefresh seconds={15} />
           </div>
         )}
         {!preEvent && <h1 className="text-display text-4xl font-semibold">Brackets</h1>}

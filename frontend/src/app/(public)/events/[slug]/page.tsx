@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import {
+  cachedEventAnnouncementBoard,
   cachedPublicDivisions,
   cachedPublicEvent,
   cachedPublicResults,
@@ -12,7 +13,6 @@ import { HeldRecord, type HeldRecordData } from "@/components/events/held-record
 import { SuperfightLanding } from "@/components/events/superfight-landing";
 import { Badge } from "@/components/ui/badge";
 import { PageBackLink } from "@/components/layout/page-back-link";
-import { getEventAnnouncementBoard } from "@/server/services/announcementService";
 import { MatchAnnouncementBanner } from "@/components/events/match-announcement-banner";
 
 function isVideo(url: string) {
@@ -66,7 +66,7 @@ export default async function PublicEventDetailPage({ params }: { params: Promis
 
   const [divisions, announcementBoard] = await Promise.all([
     cachedPublicDivisions(event._id),
-    getEventAnnouncementBoard(slug).catch(() => null),
+    cachedEventAnnouncementBoard(slug).catch(() => null),
   ]);
 
   if (event.status === "COMPLETED") {

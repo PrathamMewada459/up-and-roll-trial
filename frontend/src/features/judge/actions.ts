@@ -120,7 +120,6 @@ export async function loadJudgeScoringConsole() {
 }
 
 export async function judgeScorePointAction(_prev: JudgeActionState, formData: FormData): Promise<JudgeActionState> {
-  const judge = await requireJudgeSession();
   const matchId = String(formData.get("matchId") ?? "");
   const side = String(formData.get("side") ?? "") as "A" | "B";
   const code = String(formData.get("code") ?? "");
@@ -128,9 +127,9 @@ export async function judgeScorePointAction(_prev: JudgeActionState, formData: F
   const idempotencyKey = String(formData.get("idempotencyKey") ?? "");
   const expectedVersion = Number(formData.get("expectedVersion") ?? 0);
 
-  if (matchId !== judge.matchId) return { error: "This session cannot score that match." };
-
   try {
+    const judge = await requireJudgeSession();
+    if (matchId !== judge.matchId) return { error: "This session cannot score that match." };
     await applyScoreEvent(
       { kind: "JUDGE_SESSION", judge },
       {
@@ -151,15 +150,14 @@ export async function judgeScorePointAction(_prev: JudgeActionState, formData: F
 }
 
 export async function judgeUndoScoreAction(_prev: JudgeActionState, formData: FormData): Promise<JudgeActionState> {
-  const judge = await requireJudgeSession();
   const matchId = String(formData.get("matchId") ?? "");
   const eventId = String(formData.get("eventId") ?? "");
   const idempotencyKey = String(formData.get("idempotencyKey") ?? "");
   const expectedVersion = Number(formData.get("expectedVersion") ?? 0);
 
-  if (matchId !== judge.matchId) return { error: "This session cannot score that match." };
-
   try {
+    const judge = await requireJudgeSession();
+    if (matchId !== judge.matchId) return { error: "This session cannot score that match." };
     await undoScoreEvent(
       { kind: "JUDGE_SESSION", judge },
       { matchId, eventId, idempotencyKey, expectedVersion }
@@ -172,16 +170,15 @@ export async function judgeUndoScoreAction(_prev: JudgeActionState, formData: Fo
 }
 
 export async function judgeFinalizeAction(_prev: JudgeActionState, formData: FormData): Promise<JudgeActionState> {
-  const judge = await requireJudgeSession();
   const matchId = String(formData.get("matchId") ?? "");
   const outcomeCode = String(formData.get("outcomeCode") ?? "");
   const winnerRegistrationId = String(formData.get("winnerRegistrationId") ?? "") || null;
   const idempotencyKey = String(formData.get("idempotencyKey") ?? "");
   const expectedVersion = Number(formData.get("expectedVersion") ?? 0);
 
-  if (matchId !== judge.matchId) return { error: "This session cannot score that match." };
-
   try {
+    const judge = await requireJudgeSession();
+    if (matchId !== judge.matchId) return { error: "This session cannot score that match." };
     const result = await finalizeMatchResult(
       { kind: "JUDGE_SESSION", judge },
       { matchId, outcomeCode, winnerRegistrationId, idempotencyKey, expectedVersion }

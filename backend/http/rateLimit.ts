@@ -182,22 +182,29 @@ async function consumeMongoWindow(
   const expiresAt = new Date(now.getTime() + Math.max(windowMs * 2, 10 * 60_000));
 
   if (windowExpired) {
-    await RateLimitBucket.findOneAndUpdate(
-      { key },
-      {
-        $set: {
-          count: 1,
-          windowStart: now,
-          expiresAt,
+    try {
+      await RateLimitBucket.findOneAndUpdate(
+        { key },
+        {
+          $set: {
+            count: 1,
+            windowStart: now,
+            expiresAt,
+          },
+          $setOnInsert: {
+            consecutiveFailures: 0,
+            lockedUntil: null,
+          },
         },
-        $setOnInsert: {
-          consecutiveFailures: 0,
-          lockedUntil: null,
-        },
-      },
-      { upsert: true, returnDocument: "after" }
-    );
-    return { allowed: true };
+        { upsert: true, returnDocument: "after" }
+      );
+      return { allowed: true };
+    } catch (err) {
+      // Concurrent first-request burst on a fresh venue IP can race on unique `key` upsert (E11000).
+      // Fall through to the atomic $inc path instead of dropping out of distributed counting.
+      const isDup = typeof err === "object" && err !== null && "code" in err && (err as { code?: number }).code === 11000;
+      if (!isDup) throw err;
+    }
   }
 
   const updated = await RateLimitBucket.findOneAndUpdate(
