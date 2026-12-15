@@ -8,7 +8,7 @@ import { Bracket } from "@/server/models/Bracket";
 import { Registration } from "@/server/models/Registration";
 import { FighterProfile } from "@/server/models/FighterProfile";
 import { User } from "@/server/models/User";
-import { getEmailAdapter } from "@/server/email/console";
+import { sendEmailBestEffort } from "@/server/email/safeSend";
 import { simpleEmail } from "@/server/email/templates/simple";
 import { Event } from "@/server/models/Event";
 import { PUBLIC_EVENT_STATUSES } from "./eventService";
@@ -260,10 +260,17 @@ export async function updateMatchSchedule(
       ? await User.find({ _id: { $in: registrations.map((registration) => registration.userId) } }).select("email").lean()
       : [];
     await Promise.all([
-      ...profiles.map((profile) => notifyWhatsApp({ to: profile.mobile ?? "", body })),
+      ...profiles.map((profile) =>
+        notifyWhatsApp({ to: profile.mobile ?? "", body }).catch(() => undefined)
+      ),
       ...users
         .filter((user) => user.email)
-        .map((user) => getEmailAdapter().send({ to: user.email, ...boutMail })),
+        .map((user) =>
+          sendEmailBestEffort(
+            { to: user.email, ...boutMail },
+            { kind: "bout_scheduled", referenceId: `${matchId}:${String(user._id)}` }
+          )
+        ),
     ]);
     void reminder;
   }

@@ -157,7 +157,11 @@ export function BracketView({
                       )}
                     </div>
                     <Badge variant="outline" className="mt-2 text-xs">
-                      {isBye ? "BYE · Auto-advance" : m.status.replace("_", " ")}
+                      {isBye
+                        ? m.winnerName
+                          ? `BYE · ${m.winnerName} advances`
+                          : "BYE · Auto-advance"
+                        : m.status.replace("_", " ")}
                     </Badge>
                   </div>
                 );

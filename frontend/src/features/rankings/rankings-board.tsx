@@ -331,7 +331,7 @@ export function RankingsBoard({
         {GROUPS.map((group) => (
           <section key={group.gender} aria-label={`${group.title} divisions`}>
             <h2 className="text-display mb-4 text-3xl font-semibold uppercase tracking-wide">
-              {group.title}
+              {group.title}{" "}
               <span className="ml-3 text-base text-brand-red">{LEVEL_LABEL[level]}</span>
             </h2>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

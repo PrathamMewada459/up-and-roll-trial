@@ -17,11 +17,18 @@ export type RoundRobinSchedule = {
   byeAssignments: ByeAssignmentRecord[];
 };
 
+export const MAX_ROUND_ROBIN_PARTICIPANTS = 16;
+
 export function buildRoundRobinSchedule(participantIds: string[]): RoundRobinSchedule {
   const unique = [...new Set(participantIds.filter(Boolean))];
   const n = unique.length;
   if (n < 2) {
     throw new Error("A Round Robin schedule needs at least two participants.");
+  }
+  if (n > MAX_ROUND_ROBIN_PARTICIPANTS) {
+    throw new Error(
+      `Round Robin is limited to ${MAX_ROUND_ROBIN_PARTICIPANTS} athletes per division (max ${(MAX_ROUND_ROBIN_PARTICIPANTS * (MAX_ROUND_ROBIN_PARTICIPANTS - 1)) / 2} matches). Use Single Elimination for larger brackets.`
+    );
   }
 
   const isOdd = n % 2 === 1;

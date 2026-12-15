@@ -64,4 +64,9 @@ describe("computeRoundRobinStandings", () => {
     expect(standings[0]).toMatchObject({ rank: 1, wins: 3, losses: 0, submissionWins: 1 });
     expect(standings[1]).toMatchObject({ rank: 2, wins: 2, losses: 1, submissionWins: 1 });
   });
+
+  it("blocks oversized Round Robin brackets (> 16 athletes) to prevent O(n^2) schedule explosions", () => {
+    const tooMany = Array.from({ length: 17 }, (_, i) => `p${i + 1}`);
+    expect(() => buildRoundRobinSchedule(tooMany)).toThrow(/limited to 16 athletes/i);
+  });
 });

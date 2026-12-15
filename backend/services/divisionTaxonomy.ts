@@ -188,6 +188,7 @@ export const EVENT_POINTS_RULES = {
       "Opponent Disqualification",
       "Referee Stoppage",
       "Opponent Withdrawal",
+      "Referee Decision",
     ],
     tiebreaker:
       "In the event of a tied score, the decision will be based on: Activity | Positional Control | Submission Attempts.",
