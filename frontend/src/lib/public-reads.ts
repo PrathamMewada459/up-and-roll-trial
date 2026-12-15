@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getEventBySlug, listDivisionsForEvent, listPublicEvents } from "@/server/services/eventService";
 import { getPublishedBracketForDivision } from "@/server/services/bracketService";
 import { listPublicResults, listPublicSchedule } from "@/server/services/matchService";
+import { getEventAnnouncementBoard } from "@/server/services/announcementService";
 import { listPublicRankings, listRankingBoardEntries, listRankingBoardPage } from "@/server/services/rankingService";
 import { getPublicFighterBySlug, listPublicFighters } from "@/server/services/fighterService";
 import { listPublished } from "@/server/services/contentService";
@@ -144,6 +145,14 @@ export async function cachedPublicSchedule(slug: string) {
   cacheLife("minutes");
   if (process.env.CI === "true") throw new NotFoundError("Schedule not found.");
   return plain(await listPublicSchedule(slug));
+}
+
+export async function cachedEventAnnouncementBoard(slug: string) {
+  "use cache";
+  cacheTag("schedule", `schedule:${slug}`);
+  cacheLife("minutes");
+  if (process.env.CI === "true") throw new NotFoundError("Schedule not found.");
+  return plain(await getEventAnnouncementBoard(slug));
 }
 
 export async function cachedPublicResults(slug: string) {

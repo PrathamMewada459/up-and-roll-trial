@@ -75,6 +75,7 @@ export async function registerAction(
 
   const { displayName, mobile, email, password } = parsed.data;
 
+  let mailDelayed = false;
   try {
     await connectDB();
 
@@ -84,7 +85,7 @@ export async function registerAction(
     }
 
     const passwordHash = await hashPassword(password);
-    // Public registration only ever creates GRAPPLER accounts  see Part M:
+    // Public registration only ever creates GRAPPLER accounts — see Part M:
     // admin accounts are created exclusively via scripts/create-admin.ts.
     const user = await User.create({
       email,
@@ -115,7 +116,8 @@ export async function registerAction(
       targetType: "FighterProfile",
       targetId: String(profile._id),
     });
-    await sendVerificationCode(String(user._id), email);
+    const delivery = await sendVerificationCode(String(user._id), email);
+    mailDelayed = !delivery.delivered;
   } catch (err) {
     if (isDbConnectivityError(err)) return { error: DB_UNAVAILABLE };
     throw err;
@@ -123,6 +125,7 @@ export async function registerAction(
 
   const from = String(formData.get("from") ?? "");
   const verifyParams = new URLSearchParams({ email });
+  if (mailDelayed) verifyParams.set("mail", "delayed");
   if (isSafeAppPath(from)) verifyParams.set("from", from);
   redirect(`/verify?${verifyParams.toString()}`);
 }
@@ -246,12 +249,22 @@ export async function resendCodeAction(
     return { error: `Too many attempts. Try again in about ${rate.retryAfterSeconds}s.` };
   }
 
-  await connectDB();
-  const user = await User.findOne({ email }).lean();
-  if (user && user.emailVerified === false) {
-    await sendVerificationCode(String(user._id), email);
+  try {
+    await connectDB();
+    const user = await User.findOne({ email }).lean();
+    if (user && user.emailVerified === false) {
+      const delivery = await sendVerificationCode(String(user._id), email);
+      if (!delivery.delivered) {
+        return {
+          error: "Our email service is temporarily delayed. We queued a retry — check your inbox in a minute or try resending again.",
+        };
+      }
+    }
+    return { error: "If this account is waiting on a code, a new one is on its way." };
+  } catch (err) {
+    if (isDbConnectivityError(err)) return { error: DB_UNAVAILABLE };
+    return { error: "Could not send a new code right now. Please try again shortly." };
   }
-  return { error: "If this account is waiting on a code, a new one is on its way." };
 }
 
 export async function logoutAction(): Promise<void> {

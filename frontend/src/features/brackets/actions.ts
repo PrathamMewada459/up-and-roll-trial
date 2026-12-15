@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { invalidatePublicTags } from "@/lib/public-tags";
 import { requireActor } from "@/server/auth/session";
-import { approveBracketByes, generateBracket, publishBracket } from "@/server/services/bracketService";
+import { approveBracketByes, generateBracket, publishBracket, unpublishBracket } from "@/server/services/bracketService";
 import { toAppError } from "@/server/http/errors";
 
 export type BracketActionState = { error?: string; ok?: string };
@@ -87,4 +87,25 @@ export async function publishBracketAction(_prevState: BracketActionState, formD
   revalidatePath(`/admin/events/${eventId}/brackets`);
   revalidatePath("/brackets");
   return {};
+}
+
+export async function unpublishBracketAction(
+  _prevState: BracketActionState,
+  formData: FormData
+): Promise<BracketActionState> {
+  const actor = await requireActor("ADMIN");
+  const bracketId = String(formData.get("bracketId") ?? "");
+  const eventId = String(formData.get("eventId") ?? "");
+  const reason = String(formData.get("reason") ?? "");
+
+  try {
+    const unpublished = await unpublishBracket(actor, bracketId, reason);
+    invalidatePublicTags([`brackets:${String(unpublished.divisionId)}`, "schedule"]);
+  } catch (err) {
+    return { error: toAppError(err).message };
+  }
+
+  revalidatePath(`/admin/events/${eventId}/brackets`);
+  revalidatePath("/brackets");
+  return { ok: "Bracket unpublished to draft." };
 }

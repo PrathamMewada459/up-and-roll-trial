@@ -7,6 +7,8 @@ import { FighterProfile } from "@/server/models/FighterProfile";
 import { RankingRecord } from "@/server/models/RankingRecord";
 import { Bracket } from "@/server/models/Bracket";
 import { Match, type MatchDoc } from "@/server/models/Match";
+import { MatchScoreEvent } from "@/server/models/MatchScoreEvent";
+import { OutboxJob } from "@/server/models/OutboxJob";
 import { writeAuditLog } from "@/server/audit/log";
 import { Event } from "@/server/models/Event";
 import { buildBracket, shuffleDeterministic, type ByeAssignmentRecord } from "./bracketEngine";
@@ -101,7 +103,9 @@ export async function generateBracket(
 
       const existing = await bindSession(Bracket.findOne({ divisionId }), session);
       if (existing && existing.status === "PUBLISHED") {
-        throw new ConflictError("This bracket is already published. Unpublish is not supported  contact an administrator.");
+        throw new ConflictError(
+          "This bracket is currently published. Unpublish it to draft first (allowed before any match starts or is scored) to regenerate."
+        );
       }
 
       const eligible = await bindSession(
@@ -328,6 +332,96 @@ export async function publishBracket(actor: Actor, bracketId: string) {
   await scheduleRemindersForPublishedBracket(bracketId);
 
   return bracket;
+}
+
+/** Pure guard check so unpublish safety rules can be verified independently. */
+export function assertCanUnpublishBracket(
+  matches: { status: string }[],
+  scoreEventCount: number
+) {
+  const started = matches.some((m) => m.status === "LIVE" || m.status === "COMPLETED");
+  if (started || scoreEventCount > 0) {
+    throw new ConflictError(
+      "Cannot unpublish this bracket because at least one match has already started, been scored, or finished."
+    );
+  }
+}
+
+/**
+ * Guarded unpublish: returns a PUBLISHED bracket to DRAFT (hiding it from the public
+ * without deleting existing matches) ONLY if zero matches have started or been scored.
+ * Cancels pending reminder jobs so stale notifications are not dispatched while editing.
+ */
+export async function unpublishBracket(actor: Actor, bracketId: string, reason: string) {
+  assertAdmin(actor);
+  requireObjectId(bracketId, "bracket");
+  const cleanReason = reason.trim();
+  if (cleanReason.length < 3) {
+    throw new ValidationError("Enter a short reason for unpublishing this bracket (at least 3 characters).");
+  }
+  await connectDB();
+
+  return withTransaction(async (session) => {
+    const bracket = await bindSession(Bracket.findById(bracketId), session);
+    if (!bracket) throw new NotFoundError("Bracket not found.");
+    if (bracket.status !== "PUBLISHED") {
+      throw new ConflictError("Only published brackets can be unpublished.");
+    }
+
+    const matches = await bindSession(
+      Match.find({ bracketId: bracket._id }).select("_id status"),
+      session
+    ).lean();
+    const matchIds = matches.map((m) => m._id);
+    const scoreEventCount =
+      matchIds.length > 0
+        ? await bindSession(MatchScoreEvent.countDocuments({ matchId: { $in: matchIds } }), session)
+        : 0;
+
+    assertCanUnpublishBracket(matches, scoreEventCount);
+
+    const updated = await Bracket.findOneAndUpdate(
+      { _id: bracket._id, status: "PUBLISHED" },
+      { $set: { status: "DRAFT" } },
+      { returnDocument: "after", session }
+    );
+    if (!updated) throw new ConflictError("Bracket was already modified. Refresh and try again.");
+
+    let cancelledReminders = 0;
+    if (matchIds.length > 0) {
+      const matchIdStrings = matchIds.map(String);
+      const cancelRes = await OutboxJob.updateMany(
+        {
+          type: "MATCH_REMINDER",
+          status: "PENDING",
+          "payload.matchId": { $in: matchIdStrings },
+        },
+        { $set: { status: "CANCELLED" } },
+        sessionOpts(session)
+      );
+      cancelledReminders = cancelRes.modifiedCount ?? 0;
+    }
+
+    await writeAuditLog(
+      {
+        actorId: actor.userId,
+        action: "BRACKET_UNPUBLISHED",
+        targetType: "Bracket",
+        targetId: bracketId,
+        before: { status: "PUBLISHED" },
+        after: {
+          status: "DRAFT",
+          divisionId: String(updated.divisionId),
+          version: updated.version,
+          reason: cleanReason,
+          cancelledReminders,
+        },
+      },
+      session
+    );
+
+    return updated;
+  });
 }
 
 export async function getBracketForDivision(actor: Actor, divisionId: string) {
