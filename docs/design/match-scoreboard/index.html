@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Match scoreboard</title>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Oswald:wght@500;700&display=swap">
+<style>body{margin:0}button{font-family:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:default}a{color:#111}a:hover{color:#b91c1c}</style>
+</head><body><div id="root"></div>
+<script>
+const TEMPLATE="\n\u003cdiv style=\"min-height: 900px; box-sizing: border-box; background-color: #fbfaf8; background-image: radial-gradient(#000 1px, transparent 1.15px); background-size: 12px 12px; color: #111114; font-family: Inter, system-ui, sans-serif; padding: 24px; display: flex; flex-direction: column; gap: 20px\">\n  \u003cdiv style=\"display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; font-size: 14px; font-weight: 600; color: #4b4b52\">\n    \u003cspan style=\"background: #fff; padding: 4px 8px\">Admin / Matches / Live\u003c/span>\n    \u003cspan style=\"background: #fff; padding: 4px 8px\">Mat 1 · No-Gi\u003c/span>\n  \u003c/div>\n\n  \u003csc-if value=\"{{ notStarted }}\" hint-placeholder-val=\"{{ false }}\">\n    \u003cdiv style=\"max-width: 560px; width: 100%; margin: 80px auto; box-sizing: border-box; background: #fff; border: 2px solid #111114; border-radius: 14px; box-shadow: 8px 8px 0 #111114; padding: 32px; display: flex; flex-direction: column; gap: 20px; text-align: center\">\n      \u003ch1 style=\"margin: 0; font-family: Oswald, sans-serif; font-size: 34px; text-transform: uppercase\">{{ redName }} vs {{ blueName }}\u003c/h1>\n      \u003clabel style=\"display: flex; flex-direction: column; gap: 6px; text-align: left; font-weight: 700; color: #b91c1c\">Red fighter\n        \u003cinput type=\"text\" maxlength=\"30\" value=\"{{ redInput }}\" onChange=\"{{ setRed }}\" placeholder=\"Red fighter name\" style=\"min-height: 48px; box-sizing: border-box; width: 100%; padding: 0 12px; border: 2px solid #b91c1c; border-radius: 8px; font: 600 18px Inter, sans-serif; color: #111114\">\u003c/label>\n      \u003clabel style=\"display: flex; flex-direction: column; gap: 6px; text-align: left; font-weight: 700; color: #1d4ed8\">Blue fighter\n        \u003cinput type=\"text\" maxlength=\"30\" value=\"{{ blueInput }}\" onChange=\"{{ setBlue }}\" placeholder=\"Blue fighter name\" style=\"min-height: 48px; box-sizing: border-box; width: 100%; padding: 0 12px; border: 2px solid #1d4ed8; border-radius: 8px; font: 600 18px Inter, sans-serif; color: #111114\">\u003c/label>\n      \u003cp style=\"margin: 0; color: #4b4b52\">The timer and scoreboard open once the match is started.\u003c/p>\n      \u003cbutton type=\"button\" onClick=\"{{ startMatch }}\" style=\"min-height: 56px; border: 2px solid #111114; border-radius: 10px; background: #b91c1c; color: #fff; font-size: 18px; font-weight: 700\">Start match\u003c/button>\n    \u003c/div>\n  \u003c/sc-if>\n\n  \u003csc-if value=\"{{ started }}\" hint-placeholder-val=\"{{ true }}\">\n    \u003cdiv style=\"display: flex; flex-direction: column; align-items: center; gap: 12px; border-bottom: 3px solid #111114; padding-bottom: 20px\">\n      \u003ch1 style=\"margin: 0; font-family: Oswald, sans-serif; font-size: 20px; letter-spacing: 3px; text-transform: uppercase; background: #fff; padding: 2px 10px\">Timer\u003c/h1>\n      \u003cdiv role=\"timer\" style=\"font-family: Oswald, sans-serif; font-weight: 700; font-size: 132px; line-height: 1; font-variant-numeric: tabular-nums; color: {{ clockColor }}; background: #fff; border: 3px solid #111114; border-radius: 14px; padding: 8px 28px\">{{ clock }}\u003c/div>\n      \u003cdiv style=\"display: flex; flex-wrap: wrap; justify-content: center; gap: 10px\">\n        \u003cbutton type=\"button\" onClick=\"{{ toggle }}\" disabled=\"{{ over }}\" style=\"min-height: 48px; min-width: 140px; border: 2px solid #111114; border-radius: 10px; background: #111114; color: #fff; font-size: 16px; font-weight: 700\">{{ toggleLabel }}\u003c/button>\n        \u003cbutton type=\"button\" onClick=\"{{ reset }}\" style=\"min-height: 48px; padding: 0 20px; border: 2px solid #111114; border-radius: 10px; background: #fff; font-weight: 700\">Reset match\u003c/button>\n        \u003cbutton type=\"button\" onClick=\"{{ undo }}\" disabled=\"{{ noHistory }}\" style=\"min-height: 48px; padding: 0 20px; border: 2px solid #111114; border-radius: 10px; background: #fff; font-weight: 700\">Undo last action\u003c/button>\n      \u003c/div>\n      \u003cdiv style=\"display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; font-size: 14px\">\n        \u003cspan style=\"font-weight: 600; background: #fff; padding: 4px 8px\">Match length\u003c/span>\n        \u003csc-for list=\"{{ presets }}\" as=\"p\" hint-placeholder-count=\"5\">\n          \u003cbutton type=\"button\" onClick=\"{{ p.pick }}\" aria-pressed=\"{{ p.on }}\" style=\"min-height: 44px; min-width: 64px; border: 2px solid #111114; border-radius: 8px; background: {{ p.bg }}; color: {{ p.fg }}; font-weight: 700\">{{ p.label }}\u003c/button>\n        \u003c/sc-for>\n      \u003c/div>\n      \u003cdiv style=\"display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; font-size: 14px\">\n        \u003cspan style=\"font-weight: 600; background: #fff; padding: 4px 8px\">Custom\u003c/span>\n        \u003csc-for list=\"{{ steps }}\" as=\"t\" hint-placeholder-count=\"4\">\n          \u003cbutton type=\"button\" onClick=\"{{ t.pick }}\" style=\"min-height: 44px; min-width: 72px; border: 2px solid #111114; border-radius: 8px; background: #fff; color: #111114; font-weight: 700\">{{ t.label }}\u003c/button>\n        \u003c/sc-for>\n        \u003cspan style=\"font-family: Oswald, sans-serif; font-size: 24px; background: #111114; color: #fff; border-radius: 8px; padding: 4px 14px\">{{ lengthLabel }}\u003c/span>\n      \u003c/div>\n    \u003c/div>\n\n    \u003csc-if value=\"{{ over }}\" hint-placeholder-val=\"{{ false }}\">\n      \u003cdiv role=\"status\" style=\"text-align: center; background: #111114; color: #fff; border-radius: 10px; padding: 16px; font-family: Oswald, sans-serif; font-size: 28px; text-transform: uppercase\">{{ result }}\u003c/div>\n    \u003c/sc-if>\n\n    \u003cdiv style=\"display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch\">\n      \u003csc-for list=\"{{ corners }}\" as=\"c\" hint-placeholder-count=\"2\">\n        \u003cdiv style=\"flex: 1 1 520px; display: flex; flex-direction: {{ c.dir }}; gap: 16px; min-width: 0\">\n          \u003cdiv style=\"width: 180px; flex-shrink: 1; min-width: 128px; display: flex; flex-direction: column; gap: 8px\">\n            \u003csc-for list=\"{{ c.moves }}\" as=\"m\" hint-placeholder-count=\"6\">\n              \u003cbutton type=\"button\" onClick=\"{{ m.add }}\" disabled=\"{{ over }}\" style=\"min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 12px; border: 2px solid {{ c.color }}; border-radius: 8px; background: #fff; color: #111114; font-size: 14px; font-weight: 600; text-align: left\">\u003cspan>{{ m.label }}\u003c/span>\u003cspan style=\"font-family: Oswald, sans-serif; font-size: 22px; color: {{ c.color }}\">+{{ m.points }}\u003c/span>\u003c/button>\n            \u003c/sc-for>\n            \u003cbutton type=\"button\" onClick=\"{{ c.submit }}\" disabled=\"{{ over }}\" style=\"min-height: 60px; border: 3px solid #111114; border-radius: 10px; background: {{ c.color }}; color: #fff; font-family: Oswald, sans-serif; font-size: 20px; letter-spacing: 1px; text-transform: uppercase; box-shadow: 4px 4px 0 #111114\">Submission\u003c/button>\n            \u003cdiv style=\"margin-top: 8px; align-self: flex-start; background: #fff; padding: 4px 8px; font-size: 13px; font-weight: 700\">Penalty, −1\u003c/div>\n            \u003csc-for list=\"{{ c.penalties }}\" as=\"f\" hint-placeholder-count=\"5\">\n              \u003cbutton type=\"button\" onClick=\"{{ f.add }}\" disabled=\"{{ over }}\" style=\"min-height: 44px; padding: 4px 12px; border: 1px dashed #55555c; border-radius: 8px; background: #fff; color: #111114; font-size: 13px; text-align: left\">{{ f.label }}\u003c/button>\n            \u003c/sc-for>\n          \u003c/div>\n\n          \u003cdiv style=\"flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 14px\">\n            \u003cinput type=\"text\" maxlength=\"30\" aria-label=\"{{ c.nameLabel }}\" value=\"{{ c.input }}\" onChange=\"{{ c.rename }}\" placeholder=\"{{ c.nameLabel }}\" style=\"width: 100%; box-sizing: border-box; min-width: 0; margin: 0; font-family: Oswald, sans-serif; font-weight: 700; font-size: 32px; text-transform: uppercase; text-align: center; color: #111114; background: #fff; border: 2px dashed #8a8a90; border-radius: 8px; padding: 2px 6px\">\n            \u003cdiv data-panel=\"{{ c.side }}\" style=\"flex: 1; min-height: 300px; box-sizing: border-box; background: {{ c.color }}; color: #fff; border: 3px solid #111114; border-radius: 14px; box-shadow: 6px 6px 0 #111114; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center\">\n              \u003cdiv style=\"font-family: Oswald, sans-serif; font-size: 24px; letter-spacing: 4px; text-transform: uppercase\">{{ c.side }}\u003c/div>\n              \u003cdiv style=\"font-family: Oswald, sans-serif; font-size: 96px; line-height: 1.1; font-weight: 700\">{{ c.last }}\u003c/div>\n              \u003cdiv style=\"font-size: 16px; font-weight: 600\">{{ c.lastLabel }}\u003c/div>\n              \u003cdiv style=\"display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px\">\n                \u003csc-for list=\"{{ c.log }}\" as=\"e\" hint-placeholder-count=\"3\">\n                  \u003cspan style=\"background: #fff; color: #111114; border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 600\">{{ e.text }}\u003c/span>\n                \u003c/sc-for>\n              \u003c/div>\n            \u003c/div>\n            \u003cdiv style=\"border: 3px solid #111114; border-radius: 14px; background: #fff; padding: 8px 16px; display: flex; flex-direction: column; align-items: center\">\n              \u003cspan style=\"font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase\">Total\u003c/span>\n              \u003cspan data-total=\"{{ c.side }}\" style=\"display: inline-block; font-family: Oswald, sans-serif; font-size: 80px; line-height: 1.1; font-weight: 700; color: {{ c.color }}; font-variant-numeric: tabular-nums\">{{ c.total }}\u003c/span>\n            \u003c/div>\n          \u003c/div>\n        \u003c/div>\n      \u003c/sc-for>\n    \u003c/div>\n  \u003c/sc-if>\n\u003c/div>\n";
+
+let handlers=[],queued=false;
+class DCLogic{constructor(){this.props={}}setState(u){Object.assign(this.state,u);if(!queued){queued=true;queueMicrotask(draw)}}}
+
+const MOVES = [["Takedown",2],["Knee on belly",2],["Sweep",2],["Guard pass",3],["Mount",2],["Back take",3]];
+const PENALTIES = ["Leaving the area","Unsportsmanlike","Ignoring referee","Pulling guard","Stalling"];
+class Component extends DCLogic {
+  state = { started: false, length: 360, left: 360000, endsAt: null, events: [], sub: null, red: null, blue: null };
+  unlockSound() {
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return;
+    this.audio = this.audio || new A();
+    if (this.audio.state === "suspended") this.audio.resume();
+  }
+  ting(delay) {
+    if (!this.audio || window.__muted) return;
+    const t = this.audio.currentTime + delay;
+    [1568, 3136].forEach((freq, i) => {
+      const o = this.audio.createOscillator(), g = this.audio.createGain();
+      o.type = "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(i ? 0.12 : 0.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      o.connect(g); g.connect(this.audio.destination); o.start(t); o.stop(t + 0.35);
+    });
+  }
+  componentDidMount() {
+    this.tick = setInterval(() => {
+      if (!this.state.endsAt) return;
+      const left = Math.max(0, this.state.endsAt - Date.now());
+      const sec = Math.ceil(left / 1000);
+      if (sec > 0 && sec <= 30 && sec !== this.lastTing) {
+        this.ting(0);
+        if (sec <= 10) this.ting(0.18);
+      }
+      this.lastTing = sec;
+      this.setState(left ? { left } : { left: 0, endsAt: null });
+    }, 200);
+  }
+  componentWillUnmount() { clearInterval(this.tick); }
+  submit(side) {
+    const { endsAt, left, sub } = this.state;
+    if (sub || left === 0) return;
+    this.setState({ sub: { side }, endsAt: null, left: endsAt ? Math.max(0, endsAt - Date.now()) : left });
+  }
+  setLength(secs) {
+    const length = Math.min(3600, Math.max(10, secs));
+    this.setState({ length, left: length * 1000, endsAt: null, sub: null });
+  }
+  add(side, label, points) { this.setState({ events: [...this.state.events, { side, label, points }] }); }
+  total(side) {
+    return this.state.events.filter((e) => e.side === side).reduce((n, e) => Math.max(0, n + e.points), 0);
+  }
+  renderVals() {
+    const { started, length, left, endsAt, events, sub } = this.state;
+    const redInput = this.state.red ?? this.props.redName ?? "Suketu Bhuva";
+    const blueInput = this.state.blue ?? this.props.blueName ?? "Deep Goradiya";
+    const redName = redInput.trim() || "Red", blueName = blueInput.trim() || "Blue";
+    const secs = Math.ceil(left / 1000);
+    const over = !!sub || left === 0;
+    const mmss = (n) => Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+    const corner = (side, name, color, dir) => {
+      const mine = events.filter((e) => e.side === side);
+      const last = mine[mine.length - 1];
+      const sign = (p) => (p > 0 ? "+" + p : "−" + Math.abs(p));
+      return {
+        side, name, color, dir, submit: () => this.submit(side), nameLabel: side + " fighter name", input: side === "Red" ? redInput : blueInput, rename: (e) => this.setState({ [side.toLowerCase()]: e.target.value }),
+        total: this.total(side),
+        last: last ? sign(last.points) : "0",
+        lastLabel: last ? last.label : "No score yet",
+        log: mine.slice(-8).map((e) => ({ text: e.label + " " + sign(e.points) })),
+        moves: MOVES.map(([label, points]) => ({ label, points, add: () => this.add(side, label, points) })),
+        penalties: PENALTIES.map((label) => ({ label, add: () => this.add(side, label, -1) }))
+      };
+    };
+    const r = this.total("Red"), b = this.total("Blue");
+    return {
+      redName, blueName, redInput, blueInput, started,
+      setRed: (e) => this.setState({ red: e.target.value }),
+      setBlue: (e) => this.setState({ blue: e.target.value }), notStarted: !started, over,
+      noHistory: events.length === 0 && !sub,
+      lengthLabel: mmss(length),
+      steps: [["−1 min", -60], ["+1 min", 60], ["−10 sec", -10], ["+10 sec", 10]].map(([label, d]) => ({ label, pick: () => this.setLength(length + d) })),
+      clock: mmss(secs),
+      clockColor: secs <= 30 ? "#b91c1c" : "#111114",
+      toggleLabel: endsAt ? "Pause" : left < length * 1000 ? "Resume" : "Start timer",
+      result: sub ? (sub.side === "Red" ? redName : blueName) + " wins by submission · " + mmss(length - secs) : r === b ? "Time · " + r + " – " + b + " · Referee decision" : "Time · " + (r > b ? redName : blueName) + " wins on points",
+      startMatch: () => this.setState({ started: true }),
+      toggle: () => (this.unlockSound(), this.setState(endsAt ? { endsAt: null, left: Math.max(0, endsAt - Date.now()) } : { endsAt: Date.now() + left })),
+      reset: () => this.setState({ left: length * 1000, endsAt: null, events: [], sub: null }),
+      undo: () => this.setState(sub ? { sub: null } : { events: events.slice(0, -1) }),
+      presets: [2, 3, 4, 5, 6].map((m) => ({
+        label: m + " min",
+        on: length === m * 60,
+        bg: length === m * 60 ? "#111114" : "#fff",
+        fg: length === m * 60 ? "#fff" : "#111114",
+        pick: () => this.setLength(m * 60)
+      })),
+      corners: [corner("Red", redName, "#b91c1c", "row"), corner("Blue", blueName, "#1d4ed8", "row-reverse")]
+    };
+  }
+}
+
+const get=(sc,p)=>p==="true"?true:p==="false"?false:p.split(".").reduce((o,k)=>o?.[k],sc);
+const esc=(v)=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+function render(t,sc){let out="",i=0;const re=/<sc-(if|for)\b([^>]*)>/g;
+ while(true){re.lastIndex=i;const m=re.exec(t);if(!m)return out+fill(t.slice(i),sc);
+  out+=fill(t.slice(i,m.index),sc);const tag=m[1],all=new RegExp("<sc-"+tag+"\\b|</sc-"+tag+">","g"),start=re.lastIndex;all.lastIndex=start;let d=1,x;
+  while(d){x=all.exec(t);d+=x[0].startsWith("</")?-1:1}
+  const inner=t.slice(start,x.index);i=all.lastIndex;
+  const a=(n)=>new RegExp("(?:^|\\s)"+n+'="([^"]*)"').exec(m[2])[1].replace(/[{}]/g,"").trim();
+  if(tag==="if"){if(get(sc,a("value")))out+=render(inner,sc)}else for(const it of get(sc,a("list")))out+=render(inner,{...sc,[a("as")]:it})}}
+const fill=(t,sc)=>t.replace(/ onClick="\{\{ *([\w.]+) *\}\}"/g,(_,p)=>' data-h="'+(handlers.push(get(sc,p))-1)+'"')
+ .replace(/ onChange="\{\{ *([\w.]+) *\}\}"/g,(_,p)=>' data-c="'+(handlers.push(get(sc,p))-1)+'"')
+ .replace(/ disabled="\{\{ *([\w.]+) *\}\}"/g,(_,p)=>get(sc,p)?" disabled":"")
+ .replace(/\{\{ *([\w.]+) *\}\}/g,(_,p)=>esc(get(sc,p)));
+function morph(a,b){ if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName){a.replaceWith(b);return}
+ if(a.nodeType===3){if(a.data!==b.data)a.data=b.data;return}
+ if(a.nodeType!==1)return;
+ for(const n of [...a.attributes])if(!b.hasAttribute(n.name))a.removeAttribute(n.name);
+ for(const n of b.attributes)if(a.getAttribute(n.name)!==n.value)a.setAttribute(n.name,n.value);
+ const x=[...a.childNodes],y=[...b.childNodes];
+ y.forEach((c,i)=>x[i]?morph(x[i],c):a.appendChild(c));x.slice(y.length).forEach((c)=>c.remove());}
+const root=document.getElementById("root"),comp=new Component();
+function draw(){queued=false;handlers=[];const n=document.createElement("div");n.id="root";n.innerHTML=render(TEMPLATE,comp.renderVals());morph(root,n)}
+
+root.addEventListener("input",(e)=>{const h=e.target.dataset.c;if(h!==undefined)handlers[h](e)});
+root.addEventListener("click",(e)=>{const b=e.target.closest("[data-h]");if(b&&!b.disabled){before(b);handlers[b.dataset.h]()}});
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+let audio, muted = false;
+const ac = () => { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); return audio; };
+function tone(freq, dur, type = "square", vol = .2, delay = 0, to) {
+  if (muted) return; const a = ac(), t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
+}
+const buzz = (p) => navigator.vibrate && navigator.vibrate(p);
+const thump = (v = .7) => tone(150, .25, "sine", v, 0, 40);
+const gong = () => [196, 294, 392].forEach((f) => tone(f, 1.4, "triangle", .2));
+const horn = () => [0, .28, .56].forEach((d) => [233, 311, 370].forEach((f) => tone(f, d === .56 ? .9 : .2, "sawtooth", .12, d)));
+
+const cv = document.createElement("canvas"); cv.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:50"; document.body.append(cv);
+const cx = cv.getContext("2d"); let bits = [], running = false;
+function burst(x, y, colors, n, power) {
+  if (calm.matches) return;
+  cv.width = innerWidth; cv.height = innerHeight;
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = (.3 + Math.random()) * power; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - power * .5, s: 4 + Math.random() * 9, r: Math.random() * 6, c: colors[i % colors.length], life: 60 + Math.random() * 60 }); }
+  if (!running) { running = true; requestAnimationFrame(step); }
+}
+function step() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  bits = bits.filter((p) => p.life-- > 0);
+  for (const p of bits) { p.x += p.vx; p.y += p.vy; p.vy += .35; p.vx *= .98; p.r += .2; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore(); }
+  if (bits.length) requestAnimationFrame(step); else running = false;
+}
+function slam(text, color, hold = 650) {
+  const d = document.createElement("div"); d.textContent = text; d.setAttribute("aria-hidden", "true");
+  d.style.cssText = `position:fixed;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;z-index:60;font:700 clamp(56px,14vw,200px)/1 Oswald,sans-serif;text-transform:uppercase;color:${color};-webkit-text-stroke:4px #111;text-shadow:10px 10px 0 #111`;
+  document.body.append(d);
+  const frames = calm.matches ? [{ opacity: 1 }, { opacity: 1 }] : [{ transform: "scale(4) rotate(-14deg)", opacity: 0 }, { transform: "scale(.9) rotate(-4deg)", opacity: 1, offset: .25 }, { transform: "scale(1) rotate(-4deg)", opacity: 1, offset: .8 }, { transform: "scale(1.4) rotate(-4deg)", opacity: 0 }];
+  d.animate(frames, { duration: hold + 350, easing: "ease-out" }).onfinish = () => d.remove();
+}
+function shake(power) {
+  if (calm.matches) return;
+  root.animate([0, 1, -1, .7, -.7, .3, 0].map((k) => ({ transform: `translate(${k * power}px,${-k * power * .5}px) rotate(${k * power * .05}deg)` })), { duration: 380 });
+}
+function fly(from, to, text, color) {
+  if (calm.matches || !from || !to) return;
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), d = document.createElement("div"); d.textContent = text; d.setAttribute("aria-hidden", "true");
+  d.style.cssText = `position:fixed;left:0;top:0;pointer-events:none;z-index:55;font:700 56px Oswald,sans-serif;color:#fff;background:${color};border:3px solid #111;border-radius:12px;padding:0 18px;box-shadow:6px 6px 0 #111`;
+  document.body.append(d);
+  const x1 = a.left + a.width / 2 - 40, y1 = a.top, x2 = b.left + b.width / 2 - 50, y2 = b.top + b.height / 2 - 40;
+  d.animate([{ transform: `translate(${x1}px,${y1}px) scale(.6)` }, { transform: `translate(${(x1 + x2) / 2}px,${Math.min(y1, y2) - 120}px) scale(1.7) rotate(12deg)`, offset: .5 }, { transform: `translate(${x2}px,${y2}px) scale(.8)`, opacity: .2 }], { duration: 520, easing: "cubic-bezier(.3,.6,.4,1)" }).onfinish = () => d.remove();
+}
+const COLORS = { Red: "#b91c1c", Blue: "#1d4ed8" };
+let pressed = null;
+const add = comp.add.bind(comp);
+comp.add = (side, label, points) => {
+  add(side, label, points);
+  const color = COLORS[side], panel = root.querySelector(`[data-panel="${side}"]`);
+  if (points > 0) {
+    buzz(points > 2 ? [60, 40, 60, 40, 140] : [50, 40, 90]);
+    thump(); [0, 1, 2].slice(0, points).forEach((i) => tone(440 * (1 + i * .26), .16, "square", .12, .08 * i + .05));
+    fly(pressed, panel, "+" + points, color);
+    setTimeout(() => {
+      thump(.5); shake(points * 6);
+      const r = panel.getBoundingClientRect();
+      burst(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 80), [color, "#111", "#fbbf24", "#fff"], points * 45, 7 + points * 2);
+      if (!calm.matches) {
+        panel.animate([{ transform: "scale(1)", filter: "brightness(2.4)" }, { transform: `scale(1.07) rotate(${side === "Red" ? -2 : 2}deg)`, offset: .3 }, { transform: "scale(1)", filter: "brightness(1)" }], { duration: 450 });
+        root.querySelector(`[data-total="${side}"]`).animate([{ transform: "scale(2)" }, { transform: "scale(.85)", offset: .6 }, { transform: "scale(1)" }], { duration: 500 });
+      }
+      if (points > 2) slam(label + "!", color, 450);
+    }, calm.matches ? 0 : 470);
+  } else {
+    buzz([200, 80, 200]); tone(110, .45, "sawtooth", .3); tone(116, .45, "square", .2); shake(14); slam("Penalty −1", "#fbbf24", 500);
+  }
+};
+const submit = comp.submit.bind(comp);
+comp.submit = (side) => {
+  const already = comp.state.sub; submit(side);
+  if (already || !comp.state.sub) return;
+  horn(); buzz([300, 80, 300, 80, 700]); shake(30); slam("Submission!", COLORS[side], 1600);
+  for (let i = 0; i < 5; i++) setTimeout(() => burst(innerWidth * (.15 + Math.random() * .7), innerHeight * (.2 + Math.random() * .3), [COLORS[side], "#fbbf24", "#fff"], 120, 13), i * 250);
+};
+root.addEventListener("pointerdown", (e) => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  buzz(18); tone(900, .04, "square", .06);
+  if (!calm.matches) b.animate([{ transform: "scale(.88)" }, { transform: "scale(1.06)", offset: .7 }, { transform: "scale(1)" }], { duration: 260 });
+});
+function before(b) {
+  pressed = b; const t = b.textContent.trim();
+  if (t === "Start match") setTimeout(() => { slam("Fight!", "#b91c1c", 800); gong(); shake(20); buzz([100, 60, 100, 60, 300]); });
+  if (t === "Start timer" || t === "Resume") { gong(); buzz(150); }
+  if (t === "Pause") { tone(600, .25, "triangle", .25, 0, 200); buzz([40, 60, 40]); }
+  if (t.startsWith("Undo")) { tone(800, .3, "sawtooth", .12, 0, 100); buzz(70); }
+}
+let lastSec = null, wasUp = false;
+setInterval(() => {
+  const { left, endsAt, length, events } = comp.state, sec = Math.ceil(left / 1000), clock = root.querySelector('[role="timer"]');
+  if (endsAt && sec <= 30 && sec > 0 && sec !== lastSec) {
+    buzz(sec <= 10 ? [70, 90, 70] : 40);
+    if (clock && !calm.matches) clock.animate([{ transform: "scale(1.3)", background: "#fecaca" }, { transform: "scale(1)" }], { duration: 500 });
+  }
+  lastSec = sec;
+  const up = left === 0 && length > 0;
+  if (up && !wasUp) {
+    const r = comp.total("Red"), b = comp.total("Blue"), colors = r > b ? [COLORS.Red, "#fbbf24", "#fff"] : b > r ? [COLORS.Blue, "#fbbf24", "#fff"] : [COLORS.Red, COLORS.Blue];
+    horn(); buzz([300, 100, 300, 100, 600]); shake(24); slam(r === b ? "Ref decision" : (r > b ? "Red" : "Blue") + " wins!", r === b ? "#fbbf24" : colors[0], 1800);
+    for (let i = 0; i < 6; i++) setTimeout(() => burst(innerWidth * (.1 + Math.random() * .8), innerHeight * (.2 + Math.random() * .3), colors, 110, 13), i * 300);
+  }
+  wasUp = up;
+}, 100);
+const mute = document.createElement("button"); mute.type = "button"; mute.textContent = "Sound on";
+mute.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:70;min-height:44px;padding:0 16px;border:2px solid #111;border-radius:10px;background:#fff;font:700 14px Inter,sans-serif;box-shadow:4px 4px 0 #111;cursor:pointer";
+mute.onclick = () => { muted = !muted; window.__muted = muted; mute.textContent = muted ? "Sound off" : "Sound on"; };
+document.body.append(mute);
+
+draw();comp.componentDidMount();
+</script></body></html>
