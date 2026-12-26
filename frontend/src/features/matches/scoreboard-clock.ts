@@ -1,0 +1,48 @@
+export type Clock = { lengthSec: number; leftMs: number; endsAt: number | null };
+
+export const MIN_LENGTH_SEC = 10;
+export const MAX_LENGTH_SEC = 3600;
+export const DEFAULT_LENGTH_SEC = 360;
+
+export const currentTime = () => Date.now();
+
+export function clockOfLength(seconds: number): Clock {
+  const lengthSec = Math.min(MAX_LENGTH_SEC, Math.max(MIN_LENGTH_SEC, Math.round(seconds)));
+  return { lengthSec, leftMs: lengthSec * 1000, endsAt: null };
+}
+
+export function remainingMs(clock: Clock, now: number): number {
+  if (clock.endsAt === null) return clock.leftMs;
+  return Math.min(clock.lengthSec * 1000, Math.max(0, clock.endsAt - now));
+}
+
+export function startClock(clock: Clock, now: number): Clock {
+  if (clock.endsAt !== null || clock.leftMs === 0) return clock;
+  return { ...clock, endsAt: now + clock.leftMs };
+}
+
+export function pauseClock(clock: Clock, now: number): Clock {
+  return { ...clock, leftMs: remainingMs(clock, now), endsAt: null };
+}
+
+export function formatClock(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** Tings for a given second: one in the last 30 seconds, two in the last 10. */
+export function tingsForSecond(second: number): 0 | 1 | 2 {
+  if (second <= 0 || second > 30) return 0;
+  return second <= 10 ? 2 : 1;
+}
+
+/** Restores a saved clock, ignoring anything malformed. */
+export function parseClock(value: unknown): Clock {
+  const c = value as Partial<Clock> | null | undefined;
+  if (!c || !Number.isFinite(c.lengthSec) || !Number.isFinite(c.leftMs)) return clockOfLength(DEFAULT_LENGTH_SEC);
+  const { lengthSec } = clockOfLength(c.lengthSec!);
+  return {
+    lengthSec,
+    leftMs: Math.min(lengthSec * 1000, Math.max(0, c.leftMs!)),
+    endsAt: Number.isFinite(c.endsAt) ? c.endsAt! : null,
+  };
+}
