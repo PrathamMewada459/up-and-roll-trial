@@ -329,6 +329,16 @@ export async function listMatchesForEvent(actor: Actor, eventId: string) {
   return enrichWithNamesAndEvent(matches);
 }
 
+export async function getMatchForAdmin(actor: Actor, eventId: string, matchId: string) {
+  assertAdmin(actor);
+  requireObjectId(eventId, "event");
+  requireObjectId(matchId, "match");
+  await connectDB();
+  const match = await Match.findOne({ _id: matchId, eventId }).lean();
+  if (!match) throw new NotFoundError("Match not found.");
+  return (await enrichWithNamesAndEvent([match]))[0];
+}
+
 /** Not exported. Callers must use listMatchesForFighter or listPublicMatchHistory. */
 async function loadMatchesForUser(userId: string) {
   await connectDB();

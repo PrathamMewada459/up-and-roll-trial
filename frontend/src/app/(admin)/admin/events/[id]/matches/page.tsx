@@ -6,6 +6,7 @@ import { getEventForAdmin, listDivisionsForEvent } from "@/server/services/event
 import { listMatchesForEvent } from "@/server/services/matchService";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page-header";
 import { MatchResultDialog } from "@/features/matches/match-result-dialog";
@@ -69,6 +70,13 @@ function MatchActions({
 }) {
   return (
     <div className="flex w-full min-w-0 flex-col gap-2">
+      {RECORDABLE_STATUSES.has(m.status) && m.competitorARegistrationId && m.competitorBRegistrationId && (
+        <Button asChild size="sm">
+          <Link href={`/admin/events/${eventId}/matches/${String(m._id)}/live`}>
+            {m.status === "LIVE" ? "Open scoreboard" : "Start match"}
+          </Link>
+        </Button>
+      )}
       {m.competitorARegistrationId && m.competitorBRegistrationId && (
         <>
           <Link
