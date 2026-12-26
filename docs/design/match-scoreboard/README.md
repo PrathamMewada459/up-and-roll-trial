@@ -1,6 +1,6 @@
 # Match scoreboard mockup
 
-A design mockup of the admin match screen. It is not wired into the app.
+The original design mockup of the admin match screen. The working version is `frontend/src/features/matches/live-scoreboard.tsx`, opened from **Start match** on an event's matches page.
 
 Open `index.html` in a browser. Press **Start match** to open the timer and scoreboard.
 
@@ -11,4 +11,4 @@ Open `index.html` in a browser. Press **Start match** to open the timer and scor
 - Ting every second for the last 30 seconds, twice a second for the last 10
 - Sound, shake and confetti effects (vibration works only on devices that support it)
 
-Scores are held in the page and reset on reload.
+Scores in this mockup are held in the page and reset on reload. The working version saves them to the database.

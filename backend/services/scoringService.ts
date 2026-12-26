@@ -75,6 +75,28 @@ export async function getMatchScoringState(matchId: string) {
   };
 }
 
+/** Opens a scheduled match. Repeating it on a match that is already live is a no-op. */
+export async function startMatch(actor: Actor, matchId: string) {
+  assertAdmin(actor);
+  requireObjectId(matchId, "match");
+  await connectDB();
+  return withTransaction(async (session) => {
+    const match = await loadMatchForScoring(matchId, session);
+    if (match.status === "LIVE") return match;
+    if (!OPEN_FOR_SCORE.has(match.status)) throw new ConflictError("This match cannot be started in its current state.");
+    if (!match.competitorARegistrationId || !match.competitorBRegistrationId) {
+      throw new ValidationError("Both competitors must be set before this match can start.");
+    }
+    match.status = "LIVE";
+    await match.save(sessionOpts(session));
+    await writeAuditLog(
+      { actorId: actor.userId, action: "MATCH_STARTED", targetType: "Match", targetId: matchId, after: { status: "LIVE" } },
+      session
+    );
+    return match;
+  });
+}
+
 export async function applyScoreEvent(
   scorer: Scorer,
   input: {
