@@ -712,6 +712,48 @@
     .auth-gate-progress { transform: scaleX(1); }
   }
 
+  /* Winner celebration overlay: fast floating bubbles from both sides + regal crown bounce */
+  @keyframes winner-bubble-rise {
+    0% {
+      transform: translate3d(0, 105vh, 0) scale(0.65);
+      opacity: 0;
+    }
+    12% {
+      opacity: 0.92;
+    }
+    50% {
+      transform: translate3d(var(--bubble-sway, 18px), 48vh, 0) scale(1.05);
+      opacity: 0.85;
+    }
+    88% {
+      opacity: 0.7;
+    }
+    100% {
+      transform: translate3d(calc(var(--bubble-sway, 18px) * -0.6), -18vh, 0) scale(1.18);
+      opacity: 0;
+    }
+  }
+
+  @keyframes winner-crown-float {
+    0%, 100% {
+      transform: translateY(0) rotate(-3deg) scale(1);
+    }
+    50% {
+      transform: translateY(-10px) rotate(3deg) scale(1.06);
+    }
+  }
+
+  .winner-bubble {
+    animation-name: winner-bubble-rise;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform, opacity;
+  }
+
+  .winner-crown {
+    animation: winner-crown-float 2.2s ease-in-out infinite;
+  }
+
   /* Tone down continuous hero motion on small screens for battery / focus. */
   @media (max-width: 639px) {
     .hero-video-float {

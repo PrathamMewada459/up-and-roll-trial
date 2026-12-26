@@ -71,6 +71,12 @@ function MatchActions({
     <div className="flex w-full min-w-0 flex-col gap-2">
       {m.competitorARegistrationId && m.competitorBRegistrationId && (
         <>
+          <Link
+            href={`/admin/timer/${String(m._id)}`}
+            className="inline-flex min-h-9 w-full items-center justify-center border-2 border-black bg-black px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow-[3px_3px_0_0_#c8102e] transition-transform hover:-translate-y-0.5 sm:w-auto"
+          >
+            Open Live Timer
+          </Link>
           <ScheduleMatchDialog
             eventId={eventId}
             matchId={String(m._id)}
