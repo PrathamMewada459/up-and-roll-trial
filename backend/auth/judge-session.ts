@@ -32,6 +32,15 @@ function hashToken(rawToken: string): string {
 }
 
 const SCORABLE = new Set(["SCHEDULED", "LIVE", "DELAYED"]);
+const VIEWABLE = new Set(["SCHEDULED", "LIVE", "DELAYED", "COMPLETED"]);
+
+export function canJudgeViewMatchStatus(status: string): boolean {
+  return VIEWABLE.has(status);
+}
+
+export function canJudgeMutateMatchStatus(status: string): boolean {
+  return SCORABLE.has(status);
+}
 
 export async function loginJudge(
   username: string,
@@ -64,7 +73,7 @@ export async function loginJudge(
   await resetAuthFailures("judge-login", normalizedUser);
 
   const match = await Match.findById(credential.matchId).select("status").lean();
-  if (!match || !SCORABLE.has(match.status)) {
+  if (!match || !canJudgeViewMatchStatus(match.status)) {
     throw new ForbiddenError("Scoring access is not available for this match.");
   }
 
@@ -139,7 +148,7 @@ const readJudgeSession = cache(async function readJudgeSession(): Promise<JudgeA
   if (credential.generation !== session.generation) return null;
 
   const match = await Match.findById(session.matchId).select("status").lean();
-  if (!match || !SCORABLE.has(match.status)) return null;
+  if (!match || !canJudgeViewMatchStatus(match.status)) return null;
 
   return Object.freeze({
     kind: "JUDGE_SESSION",
@@ -177,7 +186,7 @@ export async function assertJudgeCanMutateMatch(judge: JudgeActor, matchId: stri
     throw new ConflictError("Judge session is no longer valid. Sign in again.");
   }
   const match = await Match.findById(matchId).select("status").lean();
-  if (!match || !SCORABLE.has(match.status)) {
+  if (!match || !canJudgeMutateMatchStatus(match.status)) {
     throw new ForbiddenError("Scoring is closed for this match.");
   }
 }

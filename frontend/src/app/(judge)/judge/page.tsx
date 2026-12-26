@@ -42,12 +42,17 @@ export default async function JudgeScoringPage() {
         id: e.id,
         type: e.type,
         side: e.side ?? "",
+        value: e.value,
         label: e.label,
         sequence: e.sequence,
+        createdAt: e.createdAt ? new Date(e.createdAt).toISOString() : null,
         reversedByEventId: e.reversedByEventId,
       }))}
       provisionalMethod={state.provisional.method}
       provisionalWinnerId={state.provisional.registrationId}
+      winnerRegistrationId={match.winnerRegistrationId ? String(match.winnerRegistrationId) : null}
+      resultMethod={match.resultMethod ?? ""}
+      finalizedAt={match.finalizedAt ? new Date(match.finalizedAt).toISOString() : null}
     />
   );
 }

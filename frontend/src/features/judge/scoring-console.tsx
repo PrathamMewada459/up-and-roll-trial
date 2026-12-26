@@ -19,8 +19,10 @@ type TimelineItem = {
   id: string;
   type: string;
   side: string;
+  value: number;
   label: string;
   sequence: number;
+  createdAt?: string | null;
   reversedByEventId?: string | null;
 };
 
@@ -44,6 +46,9 @@ type ConsoleProps = {
   timeline: TimelineItem[];
   provisionalMethod: string;
   provisionalWinnerId: string | null;
+  winnerRegistrationId?: string | null;
+  resultMethod?: string;
+  finalizedAt?: string | null;
 };
 
 function newIdempotencyKey() {
@@ -56,6 +61,8 @@ function FighterMatCard({
   score,
   penalties,
   selected,
+  isWinner,
+  isCompleted,
   onSelect,
 }: {
   side: "A" | "B";
@@ -63,6 +70,8 @@ function FighterMatCard({
   score: number;
   penalties: number;
   selected: boolean;
+  isWinner?: boolean;
+  isCompleted?: boolean;
   onSelect: () => void;
 }) {
   const team = fighter.academy || fighter.gym || "Independent";
@@ -102,7 +111,7 @@ function FighterMatCard({
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-red">
             Corner {side}
-            {selected ? " · scoring" : ""}
+            {isWinner ? " · official winner" : !isCompleted && selected ? " · scoring" : ""}
           </p>
           <h2 className="text-display mt-1 truncate text-xl font-semibold sm:text-2xl">{fighter.displayName}</h2>
           <p className="mt-1 truncate text-sm text-muted-foreground">{team}</p>
@@ -118,7 +127,13 @@ function FighterMatCard({
         </div>
       </div>
       <p className="mt-3 text-[11px] text-muted-foreground">
-        {selected ? "Assign marks below for this fighter." : "Tap to open this profile for scoring."}
+        {isCompleted
+          ? isWinner
+            ? "Declared winner of this bout."
+            : "Final scorecard (locked)."
+          : selected
+            ? "Assign marks below for this fighter."
+            : "Tap to open this profile for scoring."}
       </p>
     </button>
   );
@@ -189,6 +204,14 @@ export function ScoringConsole(props: ConsoleProps) {
 
   const busy = Boolean(pendingKey);
   const isCompleted = props.status === "COMPLETED";
+  const winnerSide =
+    props.winnerRegistrationId && props.winnerRegistrationId === props.registrationAId
+      ? "A"
+      : props.winnerRegistrationId && props.winnerRegistrationId === props.registrationBId
+        ? "B"
+        : null;
+  const winnerName =
+    winnerSide === "A" ? props.competitorAName : winnerSide === "B" ? props.competitorBName : null;
   const lastReversible = [...props.timeline]
     .reverse()
     .find((e) => !e.reversedByEventId && e.type !== "UNDO" && e.type !== "FINALIZE");
@@ -218,6 +241,36 @@ export function ScoringConsole(props: ConsoleProps) {
         </form>
       </header>
 
+      {isCompleted && (
+        <section
+          aria-label="Official match result summary"
+          className="border-2 border-black bg-[#f7f4ef] p-5 shadow-[6px_6px_0_0_#c8102e]"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-red">
+                Match finalized · Read-only scorecard
+              </p>
+              <h2 className="text-display mt-1 text-2xl font-semibold">
+                {winnerName ? `Winner: ${winnerName} (Corner ${winnerSide})` : "Official result recorded"}
+              </h2>
+              <p className="mt-1 text-sm font-medium">
+                Method: {props.resultMethod || "Official decision"} · Final score: {props.scoreA} – {props.scoreB}
+              </p>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Scoring is locked so results cannot be altered. Stay on this page to show the complete score breakdown
+                and judging timeline below to fighters or coaches, then click Sign out when finished.
+              </p>
+            </div>
+            {props.finalizedAt ? (
+              <span className="border-2 border-black bg-white px-2.5 py-1 text-xs font-semibold tabular-nums">
+                Finalized {new Date(props.finalizedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+              </span>
+            ) : null}
+          </div>
+        </section>
+      )}
+
       {!props.rulesReady && (
         <p className="border-2 border-black bg-brand-red/10 px-4 py-3 text-sm" role="alert">
           Scoring rules are not configured yet. Ask an organizer to set up scoring rules before recording points.
@@ -237,7 +290,9 @@ export function ScoringConsole(props: ConsoleProps) {
             fighter={props.fighterA}
             score={props.scoreA}
             penalties={props.penaltiesA}
-            selected={activeSide === "A"}
+            selected={!isCompleted && activeSide === "A"}
+            isWinner={isCompleted && winnerSide === "A"}
+            isCompleted={isCompleted}
             onSelect={() => setActiveSide("A")}
           />
           <FighterMatCard
@@ -245,7 +300,9 @@ export function ScoringConsole(props: ConsoleProps) {
             fighter={props.fighterB}
             score={props.scoreB}
             penalties={props.penaltiesB}
-            selected={activeSide === "B"}
+            selected={!isCompleted && activeSide === "B"}
+            isWinner={isCompleted && winnerSide === "B"}
+            isCompleted={isCompleted}
             onSelect={() => setActiveSide("B")}
           />
         </div>
@@ -408,7 +465,12 @@ export function ScoringConsole(props: ConsoleProps) {
 
       <section className="border-2 border-black bg-white p-4 shadow-[4px_4px_0_0_#000]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wider">Timeline</h2>
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-wider">Judging timeline &amp; score breakdown</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Every point, penalty, undo, and final decision recorded for this bout in order.
+            </p>
+          </div>
           {lastReversible && !isCompleted && (
             <Button
               type="button"
@@ -422,13 +484,55 @@ export function ScoringConsole(props: ConsoleProps) {
             </Button>
           )}
         </div>
-        <ul className="mt-3 max-h-48 space-y-1 overflow-y-auto text-sm">
-          {props.timeline.length === 0 && <li className="text-muted-foreground">No score events yet.</li>}
-          {[...props.timeline].reverse().map((e) => (
-            <li key={e.id} className={cn(e.reversedByEventId && "text-muted-foreground line-through")}>
-              #{e.sequence} · {e.side} · {e.label} ({e.type})
-            </li>
-          ))}
+        <ul className="mt-3 max-h-72 divide-y divide-black/10 overflow-y-auto text-sm">
+          {props.timeline.length === 0 && <li className="py-2 text-muted-foreground">No score events yet.</li>}
+          {[...props.timeline].reverse().map((e) => {
+            const sideLabel =
+              e.side === "A"
+                ? `${props.competitorAName} (A)`
+                : e.side === "B"
+                  ? `${props.competitorBName} (B)`
+                  : "Official";
+            const deltaText =
+              e.type === "FINALIZE"
+                ? ""
+                : e.value > 0
+                  ? `+${e.value}`
+                  : e.value < 0
+                    ? `${e.value}`
+                    : "0";
+            const timeText = e.createdAt
+              ? new Date(e.createdAt).toLocaleTimeString("en-IN", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  second: "2-digit",
+                })
+              : "";
+            return (
+              <li
+                key={e.id}
+                className={cn(
+                  "flex flex-wrap items-center justify-between gap-2 py-2",
+                  e.reversedByEventId && "text-muted-foreground line-through"
+                )}
+              >
+                <span>
+                  <span className="font-mono text-xs text-muted-foreground">#{e.sequence}</span>{" "}
+                  <span className="font-semibold">{sideLabel}</span> · {e.label}
+                  {deltaText ? (
+                    <span className="ml-1.5 inline-block border border-black bg-[#f7f4ef] px-1.5 py-0.5 font-mono text-xs font-bold">
+                      {deltaText}
+                    </span>
+                  ) : null}
+                  {e.reversedByEventId ? <span className="ml-1.5 text-xs uppercase">(undone)</span> : null}
+                </span>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {e.type}
+                  {timeText ? ` · ${timeText}` : ""}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
