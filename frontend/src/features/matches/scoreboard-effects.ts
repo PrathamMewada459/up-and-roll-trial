@@ -159,9 +159,10 @@ function replaceActiveSlam(el: HTMLDivElement) {
 }
 
 /** Full-screen high-impact comic slam used for every scoring action (+2 and +3), Fight!, Time!, and draws. */
-function slam(text: string, color: string, hold = 650, subtext?: string) {
+function slam(text: string, color: string, hold = 650, subtext?: string, offsetTop = "0") {
+  const topPad = offsetTop !== "0" ? `padding-top:${offsetTop};` : "";
   const el = overlay(
-    `inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;`
+    `inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;${topPad}`
   );
   el.dataset.notificationStyle = "comic-slam";
   el.dataset.actionLabel = text;
@@ -276,8 +277,8 @@ export function pointFx(root: Element | null, panel: Element | null, side: "A" |
     }
   }
 
-  // Every scoring action (+2 and +3 alike) pops right across the center of the screen with the exact same comic slam
-  slam(spec.headline, color, 450, spec.subline);
+  // Every scoring action (+2 and +3 alike) pops across the scoreboard slightly below the timer so they never overlap
+  slam(spec.headline, color, 450, spec.subline, "20vh");
 }
 
 export function penaltyFx(root: Element | null, value: number) {

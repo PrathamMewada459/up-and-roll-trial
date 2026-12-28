@@ -527,7 +527,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
       className={cn(
         "relative bg-[#fbfaf8] bg-[radial-gradient(#000_1px,transparent_1.15px)] bg-[length:12px_12px]",
         isFullscreen
-          ? "flex h-dvh max-h-dvh flex-col gap-2.5 overflow-y-auto border-0 px-4 py-2.5 sm:px-6 sm:py-3 lg:overflow-hidden"
+          ? "flex h-dvh flex-col space-y-5 overflow-y-auto border-0 p-4 sm:p-6"
           : "mt-3 space-y-5 border-2 border-black p-3 sm:p-5"
       )}
       onPointerDown={(e) => {
@@ -540,12 +540,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
       {errorBox}
 
       {/* Top Utility Bar: Back | Match & LIVE Indicator | Start Match, Stop Match, End Match, Sound, Fullscreen */}
-      <header
-        className={cn(
-          "flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-black/15",
-          isFullscreen ? "pb-2" : "pb-3"
-        )}
-      >
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-black/15 pb-3">
         <div className="flex flex-wrap items-center gap-2">
           {props.backHref && !isFullscreen && (
             <Link href={props.backHref} className={utilityBtn}>
@@ -639,27 +634,24 @@ export function LiveScoreboard(props: ScoreboardProps) {
         </div>
       </header>
 
-      {/* TIMER SECTION: Prominent Clock + Direct Manual MM:SS Keyboard/Mouse Editing + Start/Pause/Reset + Undo */}
+      {/* TIMER SECTION: Larger Prominent Clock + Direct Manual MM:SS Editing + Start/Pause/Reset + Undo */}
       <section
-        className={cn(
-          "flex shrink-0 flex-col items-center border-b-[3px] border-black",
-          isFullscreen ? "gap-2 pb-2.5 pt-0" : "gap-3 pb-4 pt-1"
-        )}
+        className="flex shrink-0 flex-col items-center gap-3.5 border-b-[3px] border-black pb-5 pt-1"
         aria-label="Match timer"
       >
-        <h1 className="text-display bg-[#faf8f5] px-3 py-0.5 text-sm font-semibold uppercase tracking-[0.22em] sm:text-base">
+        <h1 className="text-display bg-[#faf8f5] px-3 py-0.5 text-base font-semibold uppercase tracking-[0.22em]">
           Timer
         </h1>
 
         {editingTimer && !running && !completed ? (
           <form
-            className="flex flex-col items-center gap-2"
+            className="flex flex-col items-center gap-2.5"
             onSubmit={(e) => {
               e.preventDefault();
               void commitManualTimer();
             }}
           >
-            <div className="flex items-center gap-1.5 rounded-xl border-[3px] border-black bg-white px-5 py-2 shadow-[4px_4px_0_0_#000]">
+            <div className="flex items-center gap-2 rounded-2xl border-[4px] border-black bg-white px-6 py-2.5 shadow-[6px_6px_0_0_#000]">
               <input
                 ref={minInputRef}
                 type="text"
@@ -668,9 +660,9 @@ export function LiveScoreboard(props: ScoreboardProps) {
                 maxLength={2}
                 value={editMinutes}
                 onChange={(e) => setEditMinutes(e.target.value.replace(/\D/g, "").slice(0, 2))}
-                className="text-display w-24 rounded border-2 border-neutral-400 bg-[#faf8f5] py-1 text-center text-5xl font-bold tabular-nums outline-none focus:border-black sm:w-28 sm:text-7xl"
+                className="text-display w-28 rounded border-2 border-neutral-400 bg-[#faf8f5] py-1 text-center text-6xl font-bold tabular-nums outline-none focus:border-black sm:w-32 sm:text-8xl"
               />
-              <span className="text-display text-5xl font-bold sm:text-7xl">:</span>
+              <span className="text-display text-6xl font-bold sm:text-8xl">:</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -678,7 +670,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
                 maxLength={2}
                 value={editSeconds}
                 onChange={(e) => setEditSeconds(e.target.value.replace(/\D/g, "").slice(0, 2))}
-                className="text-display w-24 rounded border-2 border-neutral-400 bg-[#faf8f5] py-1 text-center text-5xl font-bold tabular-nums outline-none focus:border-black sm:w-28 sm:text-7xl"
+                className="text-display w-28 rounded border-2 border-neutral-400 bg-[#faf8f5] py-1 text-center text-6xl font-bold tabular-nums outline-none focus:border-black sm:w-32 sm:text-8xl"
               />
             </div>
             {timerInputError && <p className="text-xs font-semibold text-brand-red">{timerInputError}</p>}
@@ -709,10 +701,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
             onClick={openManualTimerEdit}
             title={!running && !completed ? "Click to edit timer minutes and seconds" : undefined}
             className={cn(
-              "text-display rounded-xl border-[3px] border-black bg-white font-bold leading-none tabular-nums shadow-[5px_5px_0_0_#000]",
-              isFullscreen
-                ? "px-10 py-1.5 text-[clamp(4.75rem,12.5vh,8.75rem)]"
-                : "px-8 py-2 text-7xl sm:text-8xl lg:text-[6.75rem]",
+              "text-display rounded-2xl border-[4px] border-black bg-white px-10 py-2.5 text-[clamp(5.75rem,14vh,9.5rem)] font-bold leading-none tabular-nums shadow-[6px_6px_0_0_#000] sm:px-14 sm:py-3",
               secondsLeft <= 30 && "text-brand-red",
               !running && !completed && "cursor-pointer transition-transform hover:-translate-y-0.5"
             )}
@@ -766,10 +755,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
       {(completed || timeUp || !live) && (
         <div
           role="status"
-          className={cn(
-            "flex shrink-0 flex-wrap items-center justify-center gap-3 rounded-lg border-2 border-black bg-black px-4 text-center text-white",
-            isFullscreen ? "py-1.5" : "py-3"
-          )}
+          className="flex shrink-0 flex-wrap items-center justify-center gap-3 rounded-lg border-2 border-black bg-black px-4 py-3 text-center text-white"
         >
           <span className="text-display text-lg uppercase tracking-wide sm:text-xl">
             {completed
@@ -796,12 +782,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
       )}
 
       {/* RED vs BLUE COMPETITOR SCOREBOARDS + TONED-DOWN SCORING CONTROLS */}
-      <div
-        className={cn(
-          "grid grid-cols-2",
-          isFullscreen ? "min-h-0 flex-1 gap-3 pt-0.5 sm:gap-4 lg:gap-5" : "gap-3 sm:gap-5 lg:gap-6"
-        )}
-      >
+      <div className="grid shrink-0 grid-cols-2 gap-3 sm:gap-5 lg:gap-6">
         {(["A", "B"] as const).map((side) => {
           const corner = CORNER[side];
           const entries = [...snapshot.entries, ...pending.map((p) => ({ ...p, id: p.key }))].filter(
@@ -818,21 +799,13 @@ export function LiveScoreboard(props: ScoreboardProps) {
               key={side}
               aria-label={`${corner.title} corner`}
               className={cn(
-                "flex min-w-0 flex-col lg:flex-row",
-                isFullscreen
-                  ? "h-full min-h-0 gap-2.5 lg:items-stretch lg:gap-3.5"
-                  : "gap-3 lg:items-start lg:gap-4",
+                "flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:gap-4",
                 side === "B" && "lg:flex-row-reverse"
               )}
             >
               {/* Toned-down Scoring Controls Column (Points + Double-Click Submission; Penalties removed) */}
               {!completed && (
-                <div
-                  className={cn(
-                    "order-2 flex shrink-0 flex-col lg:order-none lg:w-44 xl:w-48",
-                    isFullscreen ? "min-h-0 gap-1.5 lg:h-full" : "gap-2"
-                  )}
-                >
+                <div className="order-2 flex shrink-0 flex-col gap-2 lg:order-none lg:w-44">
                   {rules.points.map((p) => (
                     <button
                       key={p.code}
@@ -840,8 +813,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
                       disabled={!live || working}
                       onClick={() => void handleScorePoint(side, p.code, p.label, p.points)}
                       className={cn(
-                        "flex cursor-pointer items-center justify-between gap-1 rounded-lg border-2 px-3 py-1 text-left text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                        isFullscreen ? "min-h-9 flex-1" : "min-h-12",
+                        "flex min-h-12 cursor-pointer items-center justify-between gap-1 rounded-lg border-2 px-3 py-1 text-left text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                         corner.actionBtn
                       )}
                     >
@@ -856,8 +828,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
                       disabled={!live || working}
                       onClick={() => void handleSubmissionClick(side)}
                       className={cn(
-                        "text-display cursor-pointer rounded-lg border-[3px] px-2 text-base font-bold uppercase tracking-wide shadow-[3px_3px_0_0_#000] transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                        isFullscreen ? "mt-0.5 min-h-11 flex-[1.15]" : "mt-1 min-h-14",
+                        "text-display mt-1 min-h-14 cursor-pointer rounded-lg border-[3px] px-2 text-base font-bold uppercase tracking-wide shadow-[3px_3px_0_0_#000] transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                         isArmed ? corner.subArmed : corner.subIdle
                       )}
                     >
@@ -868,16 +839,10 @@ export function LiveScoreboard(props: ScoreboardProps) {
               )}
 
               {/* Competitor Primary Red / Blue Scoreboard (Winner Highlighted / Loser Muted ONLY when Completed) */}
-              <div
-                className={cn(
-                  "flex min-w-0 flex-1 flex-col transition-opacity",
-                  isFullscreen ? "h-full min-h-0 gap-2.5" : "gap-3",
-                  isLoser && "opacity-70"
-                )}
-              >
+              <div className={cn("flex min-w-0 flex-1 flex-col gap-3 transition-opacity", isLoser && "opacity-70")}>
                 <div
                   className={cn(
-                    "text-display flex w-full shrink-0 min-w-0 items-center justify-center gap-2 truncate rounded-lg border-2 px-2 py-1.5 text-center text-base font-bold uppercase sm:text-2xl",
+                    "text-display flex w-full min-w-0 items-center justify-center gap-2 truncate rounded-lg border-2 px-2 py-1.5 text-center text-base font-bold uppercase sm:text-2xl",
                     isWinner
                       ? "border-solid border-black bg-amber-100 text-black shadow-[3px_3px_0_0_#000]"
                       : isLoser
@@ -894,8 +859,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
                     panelRefs.current[side] = el;
                   }}
                   className={cn(
-                    "flex flex-col items-center justify-center gap-1.5 rounded-xl border-[3px] text-center shadow-[4px_4px_0_0_#000] lg:shadow-[6px_6px_0_0_#000]",
-                    isFullscreen ? "min-h-0 flex-1 p-3 sm:p-4" : "p-3 sm:min-h-56 sm:p-5 lg:min-h-72",
+                    "flex flex-col items-center justify-center gap-1.5 rounded-xl border-[3px] p-3 text-center shadow-[4px_4px_0_0_#000] sm:min-h-56 sm:p-5 lg:min-h-72 lg:shadow-[6px_6px_0_0_#000]",
                     isLoser
                       ? "border-neutral-500 bg-neutral-400 text-neutral-100 shadow-[3px_3px_0_0_#737373]"
                       : cn("border-black text-white", corner.panel),
@@ -912,12 +876,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
                   </p>
 
                   {/* ONLY LATEST 2 SCORING EVENTS inside prominent Red/Blue scoreboard */}
-                  <p
-                    className={cn(
-                      "text-display font-bold leading-none tabular-nums",
-                      isFullscreen ? "text-[clamp(3.75rem,11vh,7.25rem)]" : "text-6xl sm:text-8xl"
-                    )}
-                  >
+                  <p className="text-display text-6xl font-bold leading-none tabular-nums sm:text-8xl">
                     {signed(latest?.value ?? 0)}
                   </p>
                   <p className="line-clamp-1 text-sm font-bold sm:text-base">
@@ -927,7 +886,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
                   {previous && (
                     <div
                       className={cn(
-                        "mt-1.5 rounded-md border px-3 py-1 text-xs font-semibold sm:text-sm",
+                        "mt-2 rounded-md border px-3 py-1 text-xs font-semibold sm:text-sm",
                         isLoser
                           ? "border-neutral-300/60 bg-neutral-500/40 text-neutral-100"
                           : "border-white/30 bg-black/25 text-white/95"
@@ -940,8 +899,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
 
                 <div
                   className={cn(
-                    "flex shrink-0 flex-col items-center rounded-xl border-[3px] px-4",
-                    isFullscreen ? "py-1.5" : "py-2",
+                    "flex flex-col items-center rounded-xl border-[3px] px-4 py-2",
                     isLoser
                       ? "border-neutral-400 bg-neutral-100 shadow-[3px_3px_0_0_#a3a3a3]"
                       : "border-black bg-white shadow-[4px_4px_0_0_#000]"
@@ -958,8 +916,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
                   <span
                     data-testid={`total-${side}`}
                     className={cn(
-                      "text-display font-bold leading-tight tabular-nums",
-                      isFullscreen ? "text-[clamp(3rem,8.5vh,5.25rem)]" : "text-6xl sm:text-7xl",
+                      "text-display text-6xl font-bold leading-tight tabular-nums sm:text-7xl",
                       isLoser ? "text-neutral-500" : corner.text
                     )}
                   >
@@ -972,9 +929,9 @@ export function LiveScoreboard(props: ScoreboardProps) {
         })}
       </div>
 
-      {/* Quick Result Triggers & Activity History — hidden in Fullscreen so ONLY the clean arena screen fits 100% viewport */}
-      {!isFullscreen && !completed && (
-        <section className="space-y-2.5 border-t-[3px] border-black pt-4" aria-label="End match and record result">
+      {/* Quick In-Fullscreen Referee Decision & Result Triggers (ALWAYS accessible in Fullscreen!) */}
+      {!completed && (
+        <section className="shrink-0 space-y-2.5 border-t-[3px] border-black pt-4" aria-label="End match and record result">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-display inline-block bg-[#faf8f5] px-2 py-0.5 text-base font-semibold uppercase tracking-wider">
               End Match / Record Result
@@ -1009,9 +966,8 @@ export function LiveScoreboard(props: ScoreboardProps) {
         </section>
       )}
 
-      {/* Persistent Ordered Match Activity History (shown outside Fullscreen so Fullscreen stays single-screen!) */}
-      {!isFullscreen && (
-        <section className="border-t-[3px] border-black pt-4" aria-label="Match activity history">
+      {/* Persistent Ordered Match Activity History (ALWAYS accessible in Fullscreen!) */}
+      <section className="shrink-0 border-t-[3px] border-black pt-4" aria-label="Match activity history">
         <div className="rounded-lg border-2 border-black bg-white p-4 shadow-[4px_4px_0_0_#000]">
           <h2 className="text-display text-base font-semibold uppercase tracking-wider">
             Activity History ({snapshot.history.length})
@@ -1068,7 +1024,6 @@ export function LiveScoreboard(props: ScoreboardProps) {
           </ul>
         </div>
       </section>
-      )}
 
       {/* ========================================================================
           IN-FULLSCREEN END MATCH & RECORD RESULT WORKFLOW

@@ -113,9 +113,10 @@ describe("pointFx unified full-screen comic slam notifications", () => {
       expect(slamEl?.dataset.actionLabel).toBe(`${label}!`);
       expect(slamEl?.collectText()).toContain(`${label}!`);
       expect(slamEl?.collectText()).toContain(side === "A" ? `RED +${points} PTS` : `BLUE +${points} PTS`);
-      // Full-screen centered comic slam (never pinned over the timer!)
+      // Full-screen centered comic slam positioned slightly below the timer so it never overlaps the clock
       expect(slamEl?.style.cssText).toContain("inset:0");
       expect(slamEl?.style.cssText).toContain("align-items:center;justify-content:center");
+      expect(slamEl?.style.cssText).toContain("padding-top:20vh");
       expect(slamEl?.children[0]?.style.cssText).toContain("clamp(48px,14vw,200px)");
       expect(slamEl?.children[0]?.style.cssText).toContain(`color:${CORNER_COLORS[side]}`);
       expect(slamEl?.children[0]?.style.cssText).toContain("-webkit-text-stroke:3px #000");
