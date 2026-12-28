@@ -44,10 +44,10 @@ export function formatClock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-/** Tings for a given second: one in the last 30 seconds, two in the last 10. */
+/** Clean restrained milestone cues: 30s warning, 10s warning, and final 3-2-1 countdown only (no repetitive ting spam). */
 export function tingsForSecond(second: number): 0 | 1 | 2 {
-  if (second <= 0 || second > 30) return 0;
-  return second <= 10 ? 2 : 1;
+  if (second === 30 || second === 10 || second === 3 || second === 2 || second === 1) return 1;
+  return 0;
 }
 
 /** Restores a saved clock, ignoring anything malformed. */

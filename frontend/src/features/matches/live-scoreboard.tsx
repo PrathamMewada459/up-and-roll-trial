@@ -37,10 +37,9 @@ import {
 } from "./scoreboard-clock";
 import * as fx from "./scoreboard-effects";
 import type { ScoreboardProps, ScoreboardResult, ScoreboardSnapshot, Side } from "./scoreboard-types";
+import { WinnerBalloonCannon } from "./winner-balloon-cannon";
 
 const SUBMISSION_ARM_TIMEOUT_MS = 4000;
-const SCORE_TOAST_DURATION_MS = 2800;
-const MAX_SCORE_TOASTS = 2;
 
 /** Primary Red & Blue competitor colors preserved; scoring action buttons use toned-down accents. */
 const CORNER = {
@@ -48,7 +47,6 @@ const CORNER = {
     title: "Red",
     panel: "bg-brand-red",
     text: "text-brand-red",
-    toastBg: "border-black bg-brand-red text-white shadow-[6px_6px_0_0_#000]",
     actionBtn:
       "border-rose-800/55 bg-[#faf8f5] text-neutral-900 hover:border-rose-800 hover:bg-rose-50",
     actionPts: "text-rose-800",
@@ -59,7 +57,6 @@ const CORNER = {
     title: "Blue",
     panel: "bg-blue-700",
     text: "text-blue-700",
-    toastBg: "border-black bg-blue-700 text-white shadow-[6px_6px_0_0_#000]",
     actionBtn:
       "border-blue-800/55 bg-[#faf8f5] text-neutral-900 hover:border-blue-800 hover:bg-blue-50",
     actionPts: "text-blue-800",
@@ -68,46 +65,10 @@ const CORNER = {
   },
 } as const;
 
-type BubbleSpec = {
-  id: number;
-  side: "left" | "right";
-  sizePx: number;
-  startY: number;
-  midX: number;
-  midY: number;
-  endX: number;
-  endY: number;
-  durationSec: number;
-  delaySec: number;
-};
-
-/** 110 multi-size glossy bubbles & bright particles gushing continuously from BOTH ends across the whole viewport. */
-const WINNER_BUBBLES: BubbleSpec[] = Array.from({ length: 110 }, (_, idx) => {
-  const side: "left" | "right" = idx % 2 === 0 ? "left" : "right";
-  const seq = Math.floor(idx / 2); // 0..54 per side
-  // 3 visual size tiers: large hero glossy bubbles (58-106px), medium bubbles (28-54px), fast sparkle orbs (10-24px)
-  const tier = seq % 3;
-  const sizePx =
-    tier === 0
-      ? 58 + ((seq * 17) % 48)
-      : tier === 1
-        ? 28 + ((seq * 13) % 27)
-        : 10 + ((seq * 7) % 15);
-  const startY = 8 + ((seq * 23) % 94); // gushes across the ENTIRE vertical edge (8vh..101vh)
-  const midX = 10 + ((seq * 19) % 38); // sweeps 10vw..47vw inward from each flank
-  const midY = Math.max(-6, startY - 22 - ((seq * 11) % 36));
-  const endX = midX + 8 + ((seq * 9) % 24);
-  const endY = Math.max(-24, midY - 28 - ((seq * 7) % 24));
-  const durationSec = tier === 2 ? 1.7 + ((idx * 5) % 10) * 0.14 : 2.3 + ((idx * 7) % 14) * 0.18;
-  const delaySec = -(((idx * 13) % 36) * 0.13);
-  return { id: idx, side, sizePx, startY, midX, midY, endX, endY, durationSec, delaySec };
-});
-
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
 const total = (n: number) => (n < 0 ? `−${Math.abs(n)}` : String(n));
 
 type Pending = { key: string; side: Side; value: number; label: string };
-type ScoreToast = { id: string; side: Side; label: string; points: number };
 
 type EndMatchFlow = {
   step: "select" | "confirm";
@@ -137,10 +98,6 @@ export function LiveScoreboard(props: ScoreboardProps) {
   const [soundOn, setSoundOn] = useState(true);
   const [streamConnected, setStreamConnected] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-
-  // Unified prominent scoring notification stack (identical for 2-pt, 3-pt, 4-pt; lives inside rootRef for Fullscreen!)
-  const [scoreToasts, setScoreToasts] = useState<ScoreToast[]>([]);
-  const toastTimersRef = useRef<Map<string, number>>(new Map());
 
   // Direct manual keyboard/mouse timer editing state
   const [editingTimer, setEditingTimer] = useState(false);
@@ -187,16 +144,6 @@ export function LiveScoreboard(props: ScoreboardProps) {
     [props.nameA, props.nameB]
   );
 
-  const pushScoreToast = useCallback((side: Side, label: string, points: number) => {
-    const id = crypto.randomUUID();
-    setScoreToasts((prev) => [...prev.slice(-(MAX_SCORE_TOASTS - 1)), { id, side, label, points }]);
-    const timer = window.setTimeout(() => {
-      setScoreToasts((prev) => prev.filter((t) => t.id !== id));
-      toastTimersRef.current.delete(id);
-    }, SCORE_TOAST_DURATION_MS);
-    toastTimersRef.current.set(id, timer);
-  }, []);
-
   const clearArmedSubmission = useCallback(() => {
     if (armedSubTimerRef.current !== null) {
       window.clearTimeout(armedSubTimerRef.current);
@@ -206,15 +153,10 @@ export function LiveScoreboard(props: ScoreboardProps) {
   }, []);
 
   useEffect(() => {
-    const timersMap = toastTimersRef.current;
     return () => {
       if (armedSubTimerRef.current !== null) {
         window.clearTimeout(armedSubTimerRef.current);
       }
-      for (const timer of timersMap.values()) {
-        window.clearTimeout(timer);
-      }
-      timersMap.clear();
     };
   }, []);
 
@@ -405,13 +347,12 @@ export function LiveScoreboard(props: ScoreboardProps) {
     await mutateTimer({ action: "SET_TIME", totalSeconds: parsed });
   };
 
-  // Scoring action: EVERY point value (+2, +3, +4...) triggers identical prominent notification + FX!
+  // Scoring action: triggers exact distinct 2-point vs 3-point comic notification in scoreboard-effects.ts
   const handleScorePoint = async (side: Side, code: string, label: string, value: number) => {
     if (completed || !live) return;
     clearArmedSubmission();
     const key = crypto.randomUUID();
     setPending((p) => [...p, { key, side, value, label }]);
-    pushScoreToast(side, label, value);
     fx.pointFx(rootRef.current, panelRefs.current[side], side, label, value);
     await enqueue(
       () => scoreAction({ matchId, type: "POINT", side, code, idempotencyKey: key, expectedVersion: versionRef.current }),
@@ -596,34 +537,6 @@ export function LiveScoreboard(props: ScoreboardProps) {
     >
       {errorBox}
 
-      {/* PROMINENT UNIFIED SCORING NOTIFICATION POP-UP (identical for +2, +3, +4...; fullscreen-safe!) */}
-      {scoreToasts.length > 0 && (
-        <div
-          aria-live="polite"
-          aria-label="Scoring notification"
-          className="pointer-events-none fixed left-1/2 top-4 z-[82] flex w-[min(92vw,30rem)] -translate-x-1/2 flex-col items-center gap-2"
-        >
-          {scoreToasts.map((t) => (
-            <div
-              key={t.id}
-              className={cn(
-                "score-toast-enter flex w-full flex-col items-center rounded-xl border-[3px] px-6 py-3 text-center",
-                CORNER[t.side].toastBg
-              )}
-            >
-              <p className="text-display text-2xl font-black uppercase leading-none tracking-wider sm:text-3xl">
-                {t.label}
-              </p>
-              <p className="mt-1.5 inline-flex items-center gap-2 rounded bg-black/30 px-3 py-0.5 text-sm font-extrabold uppercase tracking-[0.2em] text-white sm:text-base">
-                <span>{CORNER[t.side].title}</span>
-                <span>·</span>
-                <span className="tabular-nums">+{t.points} {t.points === 1 ? "POINT" : "POINTS"}</span>
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-
       {/* Top Utility Bar: Back | Match & LIVE Indicator | Start Match, Stop Match, End Match, Sound, Fullscreen */}
       <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black/15 pb-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -690,7 +603,10 @@ export function LiveScoreboard(props: ScoreboardProps) {
           {completed && winner && winnerDismissed && (
             <button
               type="button"
-              onClick={() => setWinnerDismissed(false)}
+              onClick={() => {
+                setWinnerDismissed(false);
+                fx.winnerFx(rootRef.current, winner, `${CORNER[winner].title} wins!`);
+              }}
               className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border-2 border-black bg-amber-400 px-3 text-xs font-bold uppercase tracking-wider text-black hover:bg-amber-300"
             >
               <Crown className="size-3.5" aria-hidden="true" />
@@ -1358,8 +1274,8 @@ export function LiveScoreboard(props: ScoreboardProps) {
 
       {/* ========================================================================
           100% OPAQUE FULL-SCREEN WINNER ANNOUNCEMENT
-          Completely hides the underlying Scoring Panel + 110 glossy Red/Blue
-          bubbles & particles gushing energetically from BOTH sides of the screen!
+          Completely hides the underlying Scoring Panel + explosive twin-sided
+          balloon cannon blasting glossy Red/Blue balloons from BOTH flanks!
          ======================================================================== */}
       {showWinnerOverlay && winner && (
         <div
@@ -1371,30 +1287,8 @@ export function LiveScoreboard(props: ScoreboardProps) {
             winner === "A" ? "winner-stage-red" : "winner-stage-blue"
           )}
         >
-          {/* 110 Glossy multi-size bubbles & bright particles gushing from BOTH left and right ends */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            {WINNER_BUBBLES.map((b) => (
-              <span
-                key={b.id}
-                className={cn(
-                  "winner-gloss-bubble",
-                  b.side === "left" ? "winner-gloss-bubble-left" : "winner-gloss-bubble-right",
-                  winner === "A" ? "winner-gloss-bubble-red" : "winner-gloss-bubble-blue"
-                )}
-                style={{
-                  width: `${b.sizePx}px`,
-                  height: `${b.sizePx}px`,
-                  animationDuration: `${b.durationSec}s`,
-                  animationDelay: `${b.delaySec}s`,
-                  ["--start-y" as string]: `${b.startY}vh`,
-                  ["--mid-x" as string]: `${b.midX}vw`,
-                  ["--mid-y" as string]: `${b.midY}vh`,
-                  ["--end-x" as string]: `${b.endX}vw`,
-                  ["--end-y" as string]: `${b.endY}vh`,
-                }}
-              />
-            ))}
-          </div>
+          {/* Explosive two-sided Balloon Cannon canvas filling the screen from BOTH left and right edges */}
+          <WinnerBalloonCannon winner={winner} />
 
           {/* Crisp Focal-Point Central Winner Card */}
           <div
