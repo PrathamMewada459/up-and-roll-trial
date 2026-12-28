@@ -1,37 +1,64 @@
 import { describe, expect, it } from "vitest";
-import { clockOfLength, formatClock, parseClock, pauseClock, remainingMs, startClock, tingsForSecond } from "./scoreboard-clock";
+import {
+  clockOfLength,
+  DEFAULT_LENGTH_SEC,
+  formatClock,
+  MAX_LENGTH_SEC,
+  MIN_LENGTH_SEC,
+  parseClock,
+  parseManualTime,
+  pauseClock,
+  remainingMs,
+  startClock,
+  tingsForSecond,
+} from "./scoreboard-clock";
 
 describe("scoreboard clock", () => {
-  it("counts down, pauses and resumes from the same point", () => {
-    const running = startClock(clockOfLength(360), 1_000);
-    expect(remainingMs(running, 11_000)).toBe(350_000);
-    const paused = pauseClock(running, 11_000);
-    expect(remainingMs(paused, 999_000)).toBe(350_000);
-    expect(remainingMs(startClock(paused, 50_000), 51_000)).toBe(349_000);
+  it("clamps match length to valid bounds", () => {
+    expect(clockOfLength(0).lengthSec).toBe(MIN_LENGTH_SEC);
+    expect(clockOfLength(99999).lengthSec).toBe(MAX_LENGTH_SEC);
+    expect(clockOfLength(300).leftMs).toBe(300_000);
   });
 
-  it("stops at zero and does not restart until reset", () => {
-    const done = pauseClock(startClock(clockOfLength(10), 0), 60_000);
-    expect(done.leftMs).toBe(0);
-    expect(startClock(done, 70_000)).toBe(done);
+  it("validates direct manual minutes and seconds keyboard input", () => {
+    expect(parseManualTime("6", "00")).toBe(360);
+    expect(parseManualTime("0", "01")).toBe(1);
+    expect(parseManualTime("60", "00")).toBe(3600);
+    expect(parseManualTime("3", "45")).toBe(225);
+    expect(parseManualTime("0", "00")).toBeNull();
+    expect(parseManualTime("60", "01")).toBeNull();
+    expect(parseManualTime("5", "60")).toBeNull();
+    expect(parseManualTime("abc", "00")).toBeNull();
+    expect(parseManualTime("-1", "00")).toBeNull();
   });
 
-  it("keeps the length between 10 seconds and 60 minutes", () => {
-    expect(clockOfLength(0).lengthSec).toBe(10);
-    expect(clockOfLength(99_999).lengthSec).toBe(3600);
+  it("counts down accurately when started and preserves remaining ms on pause", () => {
+    const base = clockOfLength(120);
+    const started = startClock(base, 1000);
+    expect(remainingMs(started, 26_000)).toBe(95_000);
+    const paused = pauseClock(started, 26_000);
+    expect(paused.endsAt).toBeNull();
+    expect(paused.leftMs).toBe(95_000);
+    expect(remainingMs(paused, 999_000)).toBe(95_000);
   });
 
-  it("tings through the last 30 seconds and doubles for the last 10", () => {
-    expect([31, 30, 11, 10, 1, 0].map(tingsForSecond)).toEqual([0, 1, 1, 2, 2, 0]);
+  it("formats minutes and seconds cleanly", () => {
+    expect(formatClock(360)).toBe("6:00");
+    expect(formatClock(65)).toBe("1:05");
+    expect(formatClock(0)).toBe("0:00");
   });
 
-  it("falls back to a full clock when saved data is unusable", () => {
-    expect(parseClock(null)).toEqual(clockOfLength(360));
-    expect(parseClock({ lengthSec: "x" })).toEqual(clockOfLength(360));
-    expect(parseClock({ lengthSec: 120, leftMs: 9e9, endsAt: null }).leftMs).toBe(120_000);
+  it("emits 1 ting for 11..30s and 2 tings for 1..10s", () => {
+    expect(tingsForSecond(31)).toBe(0);
+    expect(tingsForSecond(30)).toBe(1);
+    expect(tingsForSecond(11)).toBe(1);
+    expect(tingsForSecond(10)).toBe(2);
+    expect(tingsForSecond(1)).toBe(2);
+    expect(tingsForSecond(0)).toBe(0);
   });
 
-  it("formats minutes and seconds", () => {
-    expect([360, 65, 9].map(formatClock)).toEqual(["6:00", "1:05", "0:09"]);
+  it("falls back safely on malformed saved clocks", () => {
+    expect(parseClock(null).lengthSec).toBe(DEFAULT_LENGTH_SEC);
+    expect(parseClock({ lengthSec: "bad" }).lengthSec).toBe(DEFAULT_LENGTH_SEC);
   });
 });

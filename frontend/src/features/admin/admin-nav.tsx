@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/admin", label: "Dashboard" },
+  { href: "/admin/scoring-panel", label: "Scoring Panel" },
   { href: "/admin/events", label: "Events" },
-  { href: "/admin/timer", label: "Live Timer" },
   { href: "/admin/grapplers", label: "Grapplers" },
   { href: "/admin/payments", label: "Payments" },
   { href: "/admin/requests", label: "Requests" },
@@ -38,8 +38,16 @@ export function AdminNav() {
       aria-label="Admin"
     >
       {LINKS.map((link) => {
+        const isScoringRoute = /^\/admin\/events\/[^/]+\/matches(\/[^/]+\/live)?$/.test(pathname);
         const active =
-          hydrated && (link.href === "/admin" ? pathname === "/admin" : pathname.startsWith(link.href));
+          hydrated &&
+          (link.href === "/admin"
+            ? pathname === "/admin"
+            : link.href === "/admin/scoring-panel"
+              ? pathname.startsWith("/admin/scoring-panel") || isScoringRoute
+              : link.href === "/admin/events"
+                ? pathname.startsWith("/admin/events") && !isScoringRoute
+                : pathname.startsWith(link.href));
         return (
           <Link
             key={link.href}

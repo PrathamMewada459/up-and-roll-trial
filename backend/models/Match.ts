@@ -26,6 +26,16 @@ const correctionEntrySchema = new Schema(
   { _id: false }
 );
 
+const matchTimerSchema = new Schema(
+  {
+    lengthSec: { type: Number, required: true, default: 360, min: 10, max: 3600 },
+    leftMs: { type: Number, required: true, default: 360_000, min: 0 },
+    endsAt: { type: Date, default: null },
+    updatedAt: { type: Date, default: null },
+  },
+  { _id: false }
+);
+
 const matchSchema = new Schema(
   {
     eventId: { type: Schema.Types.ObjectId, ref: "Event", required: true, index: true },
@@ -38,12 +48,16 @@ const matchSchema = new Schema(
     status: { type: String, enum: MATCH_STATUSES, required: true, default: "PENDING" },
     winnerRegistrationId: { type: Schema.Types.ObjectId, ref: "Registration", default: null },
     resultMethod: { type: String, default: "" },
-    /** PROVISIONAL until judge/admin finalizes; OFFICIAL drives rankings/bracket. */
-    resultKind: { type: String, enum: [...MATCH_RESULT_KINDS, null], default: null },
+    /** PROVISIONAL until judge/admin finalizes; OFFICIAL drives rankings/bracket. Legacy docs may hold "NONE". */
+    resultKind: { type: String, enum: [...MATCH_RESULT_KINDS, "NONE", null], default: null },
     scheduledAt: { type: Date, default: null },
     /** Bumps when schedule changes so reminder jobs can supersede stale work. */
     scheduleVersion: { type: Number, required: true, default: 0, min: 0 },
     mat: { type: String, default: "" },
+    startedAt: { type: Date, default: null },
+    /** Server-authoritative countdown clock for the Scoring Panel. */
+    timer: { type: matchTimerSchema, default: () => ({ lengthSec: 360, leftMs: 360_000, endsAt: null, updatedAt: null }) },
+    timerVersion: { type: Number, required: true, default: 0, min: 0 },
     resultRecordedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     resultRecordedAt: { type: Date, default: null },
     finalizedByKind: { type: String, enum: ["JUDGE_SESSION", "ADMIN", null], default: null },
@@ -76,4 +90,13 @@ matchSchema.index({ competitorBRegistrationId: 1, scheduledAt: 1 });
 
 export type MatchDoc = InferSchemaType<typeof matchSchema>;
 
-export const Match: Model<MatchDoc> = models.Match ?? model<MatchDoc>("Match", matchSchema);
+const existingMatch = models.Match as Model<MatchDoc> | undefined;
+if (existingMatch && !existingMatch.schema.path("startedAt")) {
+  existingMatch.schema.add({
+    startedAt: { type: Date, default: null },
+    timer: { type: matchTimerSchema, default: () => ({ lengthSec: 360, leftMs: 360_000, endsAt: null, updatedAt: null }) },
+    timerVersion: { type: Number, required: true, default: 0, min: 0 },
+  });
+}
+
+export const Match: Model<MatchDoc> = existingMatch ?? model<MatchDoc>("Match", matchSchema);

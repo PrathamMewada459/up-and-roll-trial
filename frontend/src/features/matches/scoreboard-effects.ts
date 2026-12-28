@@ -42,8 +42,9 @@ const horn = () =>
 function overlay(css: string) {
   const el = document.createElement("div");
   el.setAttribute("aria-hidden", "true");
-  el.style.cssText = `position:fixed;pointer-events:none;z-index:60;${css}`;
-  document.body.append(el);
+  el.style.cssText = `position:fixed;pointer-events:none;z-index:90;${css}`;
+  const host = document.fullscreenElement ?? document.body;
+  host.append(el);
   return el;
 }
 

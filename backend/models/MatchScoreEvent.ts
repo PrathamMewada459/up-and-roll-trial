@@ -16,6 +16,10 @@ const matchScoreEventSchema = new Schema(
     type: { type: String, enum: SCORE_EVENT_TYPES, required: true },
     side: { type: String, enum: SCORE_SIDES, default: undefined },
     value: { type: Number, required: true, default: 0 },
+    previousScoreA: { type: Number, default: null },
+    previousScoreB: { type: Number, default: null },
+    updatedScoreA: { type: Number, default: null },
+    updatedScoreB: { type: Number, default: null },
     label: { type: String, default: "" },
     actorKind: { type: String, enum: SCORE_ACTOR_KINDS, required: true },
     /** Judge credential id or admin user id  not a verified real-world person for judge sessions. */
@@ -36,5 +40,15 @@ matchScoreEventSchema.index({ matchId: 1, idempotencyKey: 1 }, { unique: true })
 
 export type MatchScoreEventDoc = InferSchemaType<typeof matchScoreEventSchema>;
 
+const existingScoreEvent = models.MatchScoreEvent as Model<MatchScoreEventDoc> | undefined;
+if (existingScoreEvent && !existingScoreEvent.schema.path("previousScoreA")) {
+  existingScoreEvent.schema.add({
+    previousScoreA: { type: Number, default: null },
+    previousScoreB: { type: Number, default: null },
+    updatedScoreA: { type: Number, default: null },
+    updatedScoreB: { type: Number, default: null },
+  });
+}
+
 export const MatchScoreEvent: Model<MatchScoreEventDoc> =
-  models.MatchScoreEvent ?? model<MatchScoreEventDoc>("MatchScoreEvent", matchScoreEventSchema);
+  existingScoreEvent ?? model<MatchScoreEventDoc>("MatchScoreEvent", matchScoreEventSchema);

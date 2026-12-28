@@ -6,7 +6,7 @@ import { requireActor } from "@/server/auth/session";
 import { recordMatchResult, correctMatchResult, updateMatchSchedule } from "@/server/services/matchService";
 import { toAppError } from "@/server/http/errors";
 
-export type MatchActionState = { error?: string };
+export type MatchActionState = { error?: string; ok?: boolean; conflict?: boolean };
 
 export async function recordResultAction(_prevState: MatchActionState, formData: FormData): Promise<MatchActionState> {
   const matchId = String(formData.get("matchId") ?? "");
@@ -23,9 +23,10 @@ export async function recordResultAction(_prevState: MatchActionState, formData:
   }
 
   revalidatePath(`/admin/events/${eventId}/matches`);
+  revalidatePath(`/admin/events/${eventId}/matches/${matchId}/live`);
   revalidatePath("/brackets");
   revalidatePath("/rankings");
-  return {};
+  return { ok: true };
 }
 
 export async function correctResultAction(_prevState: MatchActionState, formData: FormData): Promise<MatchActionState> {
@@ -44,9 +45,10 @@ export async function correctResultAction(_prevState: MatchActionState, formData
   }
 
   revalidatePath(`/admin/events/${eventId}/matches`);
+  revalidatePath(`/admin/events/${eventId}/matches/${matchId}/live`);
   revalidatePath("/brackets");
   revalidatePath("/rankings");
-  return {};
+  return { ok: true };
 }
 
 export async function updateScheduleAction(_prevState: MatchActionState, formData: FormData): Promise<MatchActionState> {
@@ -54,19 +56,25 @@ export async function updateScheduleAction(_prevState: MatchActionState, formDat
   const eventId = String(formData.get("eventId") ?? "");
   const mat = String(formData.get("mat") ?? "");
   const scheduledAtRaw = String(formData.get("scheduledAt") ?? "");
+  const allowConflicts = formData.get("allowConflicts") === "on";
 
   try {
     const actor = await requireActor("ADMIN");
     await updateMatchSchedule(actor, matchId, {
       mat,
       scheduledAt: scheduledAtRaw ? new Date(scheduledAtRaw) : null,
+      allowConflicts,
     });
     invalidatePublicTags(["schedule"]);
   } catch (err) {
-    return { error: toAppError(err).message };
+    const appErr = toAppError(err);
+    return {
+      error: appErr.message,
+      conflict: appErr.statusCode === 409,
+    };
   }
 
   revalidatePath(`/admin/events/${eventId}/matches`);
   revalidatePath("/brackets");
-  return {};
+  return { ok: true };
 }

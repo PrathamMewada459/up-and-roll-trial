@@ -259,8 +259,10 @@
     background-position: 0 0, 0 6px, 6px -6px, -6px 0;
   }
 
-  /* Homepage fight-card ticker: dual opposing loops; pause on hover to read */
+  /* Homepage fight-card ticker: position-based offset inside a w-max container
+     avoids nested GPU texture double-rasterization blur under the tilted tape */
   .home-marquee-track {
+    position: relative;
     animation: home-marquee-scroll 70s linear infinite;
   }
   .home-marquee-track-reverse {
@@ -271,12 +273,12 @@
     animation-play-state: paused;
   }
   @keyframes home-marquee-scroll {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
+    from { left: 0%; }
+    to { left: -50%; }
   }
   @keyframes home-marquee-scroll-reverse {
-    from { transform: translateX(-50%); }
-    to { transform: translateX(0); }
+    from { left: -50%; }
+    to { left: 0%; }
   }
   @media (prefers-reduced-motion: reduce) {
     .home-marquee-track,
@@ -712,46 +714,135 @@
     .auth-gate-progress { transform: scaleX(1); }
   }
 
-  /* Winner celebration overlay: fast floating bubbles from both sides + regal crown bounce */
-  @keyframes winner-bubble-rise {
+  /* Scoring action notification toast pop-in inside Scoring Panel (works in fullscreen) */
+  @keyframes score-toast-in {
     0% {
-      transform: translate3d(0, 105vh, 0) scale(0.65);
       opacity: 0;
-    }
-    12% {
-      opacity: 0.92;
-    }
-    50% {
-      transform: translate3d(var(--bubble-sway, 18px), 48vh, 0) scale(1.05);
-      opacity: 0.85;
-    }
-    88% {
-      opacity: 0.7;
+      transform: translateY(-10px) scale(0.94);
     }
     100% {
-      transform: translate3d(calc(var(--bubble-sway, 18px) * -0.6), -18vh, 0) scale(1.18);
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .score-toast-enter {
+    animation: score-toast-in 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /* Winner announcement: energetic glossy bubbles gushing from BOTH left & right sides */
+  @keyframes winner-gush-left {
+    0% {
+      transform: translate3d(-12vw, var(--start-y, 92vh), 0) scale(0.45);
+      opacity: 0;
+    }
+    10% {
+      opacity: 0.95;
+    }
+    55% {
+      transform: translate3d(var(--mid-x, 26vw), var(--mid-y, 38vh), 0) scale(1.04);
+      opacity: 0.9;
+    }
+    88% {
+      opacity: 0.72;
+    }
+    100% {
+      transform: translate3d(var(--end-x, 42vw), -16vh, 0) scale(1.12);
       opacity: 0;
     }
   }
 
-  @keyframes winner-crown-float {
-    0%, 100% {
-      transform: translateY(0) rotate(-3deg) scale(1);
+  @keyframes winner-gush-right {
+    0% {
+      transform: translate3d(12vw, var(--start-y, 92vh), 0) scale(0.45);
+      opacity: 0;
     }
-    50% {
-      transform: translateY(-10px) rotate(3deg) scale(1.06);
+    10% {
+      opacity: 0.95;
+    }
+    55% {
+      transform: translate3d(calc(var(--mid-x, 26vw) * -1), var(--mid-y, 38vh), 0) scale(1.04);
+      opacity: 0.9;
+    }
+    88% {
+      opacity: 0.72;
+    }
+    100% {
+      transform: translate3d(calc(var(--end-x, 42vw) * -1), -16vh, 0) scale(1.12);
+      opacity: 0;
     }
   }
 
-  .winner-bubble {
-    animation-name: winner-bubble-rise;
-    animation-timing-function: linear;
+  @keyframes winner-crown-bob {
+    0%, 100% {
+      transform: translateY(0) scale(1);
+    }
+    50% {
+      transform: translateY(-8px) scale(1.05);
+    }
+  }
+
+  .winner-gloss-bubble {
+    position: absolute;
+    top: 0;
+    border-radius: 9999px;
+    animation-timing-function: cubic-bezier(0.2, 0.75, 0.35, 1);
     animation-iteration-count: infinite;
     will-change: transform, opacity;
   }
 
-  .winner-crown {
-    animation: winner-crown-float 2.2s ease-in-out infinite;
+  .winner-gloss-bubble-left {
+    left: 0;
+    animation-name: winner-gush-left;
+  }
+
+  .winner-gloss-bubble-right {
+    right: 0;
+    animation-name: winner-gush-right;
+  }
+
+  .winner-gloss-bubble::after {
+    content: "";
+    position: absolute;
+    top: 14%;
+    left: 18%;
+    width: 36%;
+    height: 22%;
+    border-radius: 9999px;
+    background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 75%);
+    transform: rotate(-28deg);
+  }
+
+  .winner-gloss-bubble-red {
+    background: radial-gradient(
+      circle at 32% 30%,
+      rgba(255, 232, 228, 0.8) 0%,
+      rgba(235, 96, 80, 0.78) 38%,
+      rgba(200, 16, 46, 0.92) 78%,
+      rgba(138, 16, 26, 0.96) 100%
+    );
+    box-shadow:
+      0 0 26px rgba(200, 16, 46, 0.48),
+      inset -4px -6px 12px rgba(110, 14, 14, 0.35),
+      inset 3px 3px 8px rgba(255, 255, 255, 0.5);
+  }
+
+  .winner-gloss-bubble-blue {
+    background: radial-gradient(
+      circle at 32% 30%,
+      rgba(228, 242, 255, 0.8) 0%,
+      rgba(86, 148, 245, 0.78) 38%,
+      rgba(29, 78, 216, 0.92) 78%,
+      rgba(18, 46, 138, 0.96) 100%
+    );
+    box-shadow:
+      0 0 26px rgba(29, 78, 216, 0.48),
+      inset -4px -6px 12px rgba(15, 32, 96, 0.35),
+      inset 3px 3px 8px rgba(255, 255, 255, 0.5);
+  }
+
+  .winner-crown-badge {
+    animation: winner-crown-bob 2.2s ease-in-out infinite;
   }
 
   /* Tone down continuous hero motion on small screens for battery / focus. */

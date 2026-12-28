@@ -54,7 +54,11 @@ async function writeMatchResult(
   }
   if (!method.trim()) throw new ValidationError("A result method is required.");
 
+  if ((match.resultKind as string | null) === "NONE") {
+    match.resultKind = null;
+  }
   match.status = "COMPLETED";
+  match.resultKind = "OFFICIAL";
   match.winnerRegistrationId = winnerRegistrationId as unknown as MatchDoc["winnerRegistrationId"];
   match.resultMethod = method;
   match.resultRecordedBy = actor.userId as unknown as MatchDoc["resultRecordedBy"];
@@ -140,12 +144,15 @@ async function correctMatchResultInSession(
   }
   if (!canCorrectResult(nextMatch?.status ?? null)) {
     throw new ConflictError(
-      "This result can't be corrected because the match it advanced into has already been decided."
+      "This result cannot be corrected because the next-round match it advanced into is already live or completed. Changing it would invalidate tournament progression."
     );
   }
 
   const before = { winnerRegistrationId: match.winnerRegistrationId, resultMethod: match.resultMethod };
 
+  if ((match.resultKind as string | null) === "NONE") {
+    match.resultKind = "OFFICIAL";
+  }
   match.correctionHistory.push({
     previousWinnerRegistrationId: match.winnerRegistrationId,
     previousResultMethod: match.resultMethod,
@@ -160,6 +167,17 @@ async function correctMatchResultInSession(
   if (nextMatch) {
     await advanceWinnerIfApplicable(match.bracketId.toString(), match.round, match.order, newWinnerRegistrationId, session);
   }
+
+  const { enqueueOutboxJob } = await import("./outboxService");
+  await enqueueOutboxJob(
+    {
+      type: "RANKINGS_RECALC",
+      idempotencyKey: `rankings-correction:${matchId}:${match.correctionHistory.length}`,
+      runAt: new Date(),
+      payload: { reason: "match_result_corrected", matchId },
+    },
+    session
+  );
 
   await writeAuditLog(
     {
@@ -216,6 +234,9 @@ export async function updateMatchSchedule(
     }
   }
 
+  if ((match.resultKind as string | null) === "NONE") {
+    match.resultKind = null;
+  }
   const previousVersion = match.scheduleVersion ?? 0;
   if (input.scheduledAt !== undefined) match.scheduledAt = input.scheduledAt;
   if (input.mat !== undefined) match.mat = input.mat;
@@ -335,6 +356,15 @@ export async function getMatchForAdmin(actor: Actor, eventId: string, matchId: s
   requireObjectId(matchId, "match");
   await connectDB();
   const match = await Match.findOne({ _id: matchId, eventId }).lean();
+  if (!match) throw new NotFoundError("Match not found.");
+  return (await enrichWithNamesAndEvent([match]))[0];
+}
+
+export async function getMatchByIdForAdmin(actor: Actor, matchId: string) {
+  assertAdmin(actor);
+  requireObjectId(matchId, "match");
+  await connectDB();
+  const match = await Match.findById(matchId).lean();
   if (!match) throw new NotFoundError("Match not found.");
   return (await enrichWithNamesAndEvent([match]))[0];
 }

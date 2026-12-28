@@ -1,8 +1,23 @@
 export type Clock = { lengthSec: number; leftMs: number; endsAt: number | null };
 
-export const MIN_LENGTH_SEC = 10;
+export const MIN_LENGTH_SEC = 1;
 export const MAX_LENGTH_SEC = 3600;
 export const DEFAULT_LENGTH_SEC = 360;
+
+/** Parses manual minutes & seconds strings into validated total seconds (1..3600), or null if invalid. */
+export function parseManualTime(minutesText: string, secondsText: string): number | null {
+  const mTrim = minutesText.trim();
+  const sTrim = secondsText.trim();
+  if (!/^\d+$/.test(mTrim) || !/^\d+$/.test(sTrim)) return null;
+  const mins = Number(mTrim);
+  const secs = Number(sTrim);
+  if (!Number.isInteger(mins) || !Number.isInteger(secs) || mins < 0 || mins > 60 || secs < 0 || secs > 59) {
+    return null;
+  }
+  const total = mins * 60 + secs;
+  if (total < MIN_LENGTH_SEC || total > MAX_LENGTH_SEC) return null;
+  return total;
+}
 
 export const currentTime = () => Date.now();
 

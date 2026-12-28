@@ -1,6 +1,6 @@
 import { requireActor } from "@/server/auth/session";
 import { fail, ok } from "@/server/http/response";
-import { loadTimerScoreboardSnapshot } from "@/features/timer/scoreboard-data";
+import { loadScoreboardSnapshot } from "@/features/matches/scoreboard-snapshot";
 
 export async function GET(
   _req: Request,
@@ -9,10 +9,10 @@ export async function GET(
   try {
     await requireActor("ADMIN");
     const { matchId } = await context.params;
-    const snapshot = await loadTimerScoreboardSnapshot(matchId);
-    const response = ok(snapshot);
-    response.headers.set("Cache-Control", "no-store, max-age=0");
-    return response;
+    const snapshot = await loadScoreboardSnapshot(matchId);
+    const res = ok(snapshot);
+    res.headers.set("Cache-Control", "no-store, max-age=0");
+    return res;
   } catch (err) {
     return fail(err);
   }

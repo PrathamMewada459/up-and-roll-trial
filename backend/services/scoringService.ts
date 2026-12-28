@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { connectDB } from "@/server/db/connect";
 import { assertAdmin, type Actor } from "@/server/auth/actor";
 import type { JudgeActor } from "@/server/auth/judge-session";
@@ -19,10 +20,71 @@ import {
 } from "./tournamentRules";
 import { nextSlot, canCorrectResult } from "./bracketEngine";
 import { enqueueOutboxJob } from "./outboxService";
+import { publishMatchUpdate } from "@/server/realtime/matchBus";
 
-type Scorer =
+export type Scorer =
   | { kind: "ADMIN"; actor: Actor }
   | { kind: "JUDGE_SESSION"; judge: JudgeActor };
+
+export type ServerMatchTimerState = {
+  lengthSec: number;
+  leftMs: number;
+  endsAt: number | null;
+  version: number;
+  serverNow: number;
+};
+
+const DEFAULT_TIMER_SEC = 360;
+const MIN_TIMER_SEC = 1;
+const MAX_TIMER_SEC = 3600;
+
+function formatTimerClock(totalSeconds: number): string {
+  const clamped = Math.max(0, Math.round(totalSeconds));
+  return `${Math.floor(clamped / 60)}:${String(clamped % 60).padStart(2, "0")}`;
+}
+
+function normalizeTimerFromMatch(match: {
+  timer?: { lengthSec?: number; leftMs?: number; endsAt?: Date | string | null } | null;
+  timerVersion?: number;
+}): ServerMatchTimerState {
+  const lengthSec =
+    typeof match.timer?.lengthSec === "number" && Number.isFinite(match.timer.lengthSec)
+      ? Math.min(MAX_TIMER_SEC, Math.max(MIN_TIMER_SEC, Math.round(match.timer.lengthSec)))
+      : DEFAULT_TIMER_SEC;
+  const maxMs = lengthSec * 1000;
+  const leftMs =
+    typeof match.timer?.leftMs === "number" && Number.isFinite(match.timer.leftMs)
+      ? Math.min(maxMs, Math.max(0, Math.round(match.timer.leftMs)))
+      : maxMs;
+  const rawEndsAt = match.timer?.endsAt ? new Date(match.timer.endsAt).getTime() : null;
+  const endsAt = rawEndsAt !== null && Number.isFinite(rawEndsAt) ? rawEndsAt : null;
+  return {
+    lengthSec,
+    leftMs,
+    endsAt,
+    version: match.timerVersion ?? 0,
+    serverNow: Date.now(),
+  };
+}
+
+function scorerIdentity(scorer: Scorer): {
+  actorKind: "ADMIN" | "JUDGE_SESSION";
+  actorId: string;
+  sessionId: string | null;
+} {
+  if (scorer.kind === "ADMIN") {
+    return { actorKind: "ADMIN", actorId: scorer.actor.userId, sessionId: null };
+  }
+  return { actorKind: "JUDGE_SESSION", actorId: scorer.judge.credentialId, sessionId: scorer.judge.sessionId };
+}
+
+async function assertScorerCanMutatePrecheck(scorer: Scorer, matchId: string): Promise<void> {
+  if (scorer.kind === "JUDGE_SESSION") {
+    await assertJudgeCanMutateMatch(scorer.judge, matchId);
+  } else {
+    assertAdmin(scorer.actor);
+  }
+}
 
 const OPEN_FOR_SCORE = new Set(["SCHEDULED", "LIVE", "DELAYED"]);
 
@@ -33,6 +95,10 @@ function rulesFromEvent(event: { scoringRules?: ScoringRulesConfig | null }): Sc
 async function loadMatchForScoring(matchId: string, session?: DbSession) {
   const match = await bindSession(Match.findById(matchId), session);
   if (!match) throw new NotFoundError("Match not found.");
+  // Normalize legacy/seeded docs storing "NONE" so Mongoose enum validation never blocks save().
+  if ((match.resultKind as string | null) === "NONE") {
+    match.resultKind = null;
+  }
   return match;
 }
 
@@ -58,15 +124,21 @@ export async function getMatchScoringState(matchId: string) {
     event,
     rules,
     rulesReady: isScoringRulesReady(rules),
+    timer: normalizeTimerFromMatch(match),
     timeline: events.map((e) => ({
       id: String(e._id),
       type: e.type,
       side: e.side,
       value: e.value,
+      previousScoreA: e.previousScoreA ?? null,
+      previousScoreB: e.previousScoreB ?? null,
+      updatedScoreA: e.updatedScoreA ?? null,
+      updatedScoreB: e.updatedScoreB ?? null,
       label: e.label,
       sequence: e.sequence,
       matchVersion: e.matchVersion,
       actorKind: e.actorKind,
+      actorId: String(e.actorId),
       createdAt: e.createdAt,
       reversesEventId: e.reversesEventId ? String(e.reversesEventId) : null,
       reversedByEventId: e.reversedByEventId ? String(e.reversedByEventId) : null,
@@ -75,26 +147,264 @@ export async function getMatchScoringState(matchId: string) {
   };
 }
 
-/** Opens a scheduled match. Repeating it on a match that is already live is a no-op. */
-export async function startMatch(actor: Actor, matchId: string) {
-  assertAdmin(actor);
+/** Opens a scheduled match and logs the start event in persistent activity history. */
+export async function startMatch(scorer: Scorer, matchId: string) {
   requireObjectId(matchId, "match");
   await connectDB();
-  return withTransaction(async (session) => {
-    const match = await loadMatchForScoring(matchId, session);
-    if (match.status === "LIVE") return match;
-    if (!OPEN_FOR_SCORE.has(match.status)) throw new ConflictError("This match cannot be started in its current state.");
-    if (!match.competitorARegistrationId || !match.competitorBRegistrationId) {
+  await assertScorerCanMutatePrecheck(scorer, matchId);
+
+  const match = await withTransaction(async (session) => {
+    const doc = await loadMatchForScoring(matchId, session);
+    if (doc.status === "LIVE") return doc;
+    if (!OPEN_FOR_SCORE.has(doc.status)) {
+      throw new ConflictError("This match cannot be started in its current state.");
+    }
+    if (!doc.competitorARegistrationId || !doc.competitorBRegistrationId) {
       throw new ValidationError("Both competitors must be set before this match can start.");
     }
-    match.status = "LIVE";
-    await match.save(sessionOpts(session));
+    const nextSeq = (doc.scoreEventSeq ?? 0) + 1;
+    const nextVersion = (doc.scoreVersion ?? 0) + 1;
+    doc.status = "LIVE";
+    if (!doc.startedAt) doc.startedAt = new Date();
+    doc.scoreEventSeq = nextSeq;
+    doc.scoreVersion = nextVersion;
+    await doc.save(sessionOpts(session));
+
+    const { actorKind, actorId, sessionId } = scorerIdentity(scorer);
+    await MatchScoreEvent.create(
+      [
+        {
+          matchId: doc._id,
+          eventId: doc.eventId,
+          type: "STATUS",
+          side: undefined,
+          value: 0,
+          previousScoreA: doc.scoreA,
+          previousScoreB: doc.scoreB,
+          updatedScoreA: doc.scoreA,
+          updatedScoreB: doc.scoreB,
+          label: "Match started",
+          actorKind,
+          actorId,
+          sessionId,
+          sequence: nextSeq,
+          matchVersion: nextVersion,
+          idempotencyKey: `status-start:${matchId}:${nextSeq}:${randomUUID()}`,
+          meta: { status: "LIVE" },
+        },
+      ],
+      { session }
+    );
     await writeAuditLog(
-      { actorId: actor.userId, action: "MATCH_STARTED", targetType: "Match", targetId: matchId, after: { status: "LIVE" } },
+      {
+        actorId,
+        action: "MATCH_STARTED",
+        targetType: "Match",
+        targetId: matchId,
+        after: { status: "LIVE", actorKind, startedAt: doc.startedAt },
+      },
       session
     );
+    return doc;
+  });
+
+  publishMatchUpdate(matchId, "status");
+  return match;
+}
+
+/** Stops an active live match (pauses clock & transitions LIVE -> DELAYED) and records the stop in activity history. */
+export async function stopMatch(scorer: Scorer, matchId: string) {
+  requireObjectId(matchId, "match");
+  await connectDB();
+  await assertScorerCanMutatePrecheck(scorer, matchId);
+
+  const match = await withTransaction(async (session) => {
+    const doc = await loadMatchForScoring(matchId, session);
+    if (doc.status === "COMPLETED") {
+      throw new ConflictError("A completed match cannot be stopped.");
+    }
+    if (doc.status !== "LIVE") return doc;
+
+    const nowMs = Date.now();
+    const cur = normalizeTimerFromMatch(doc);
+    const pausedLeftMs =
+      cur.endsAt !== null
+        ? Math.min(cur.lengthSec * 1000, Math.max(0, cur.endsAt - nowMs))
+        : cur.leftMs;
+
+    const nextSeq = (doc.scoreEventSeq ?? 0) + 1;
+    const nextVersion = (doc.scoreVersion ?? 0) + 1;
+
+    doc.status = "DELAYED";
+    doc.timer = {
+      lengthSec: cur.lengthSec,
+      leftMs: pausedLeftMs,
+      endsAt: null,
+      updatedAt: new Date(nowMs),
+    };
+    doc.timerVersion = (doc.timerVersion ?? 0) + 1;
+    doc.scoreEventSeq = nextSeq;
+    doc.scoreVersion = nextVersion;
+    await doc.save(sessionOpts(session));
+
+    const { actorKind, actorId, sessionId } = scorerIdentity(scorer);
+    await MatchScoreEvent.create(
+      [
+        {
+          matchId: doc._id,
+          eventId: doc.eventId,
+          type: "STATUS",
+          side: undefined,
+          value: 0,
+          previousScoreA: doc.scoreA,
+          previousScoreB: doc.scoreB,
+          updatedScoreA: doc.scoreA,
+          updatedScoreB: doc.scoreB,
+          label: `Match stopped (${formatTimerClock(Math.ceil(pausedLeftMs / 1000))} left)`,
+          actorKind,
+          actorId,
+          sessionId,
+          sequence: nextSeq,
+          matchVersion: nextVersion,
+          idempotencyKey: `status-stop:${matchId}:${nextSeq}:${randomUUID()}`,
+          meta: { status: "DELAYED", pausedLeftMs },
+        },
+      ],
+      { session }
+    );
+    await writeAuditLog(
+      {
+        actorId,
+        action: "MATCH_STOPPED",
+        targetType: "Match",
+        targetId: matchId,
+        after: { status: "DELAYED", actorKind, pausedLeftMs },
+      },
+      session
+    );
+    return doc;
+  });
+
+  publishMatchUpdate(matchId, "status");
+  return match;
+}
+
+export type TimerMutationInput =
+  | { matchId: string; action: "START" }
+  | { matchId: string; action: "PAUSE" }
+  | { matchId: string; action: "RESET" }
+  | { matchId: string; action: "SET_TIME"; totalSeconds: number };
+
+/** Updates the authoritative server-side match clock and logs the change in activity history & audit log. */
+export async function updateMatchTimer(scorer: Scorer, input: TimerMutationInput) {
+  requireObjectId(input.matchId, "match");
+  await connectDB();
+  await assertScorerCanMutatePrecheck(scorer, input.matchId);
+
+  const updated = await withTransaction(async (session) => {
+    const match = await loadMatchForScoring(input.matchId, session);
+    if (!OPEN_FOR_SCORE.has(match.status)) {
+      throw new ConflictError("Timer cannot be changed once the match is closed.");
+    }
+
+    const now = Date.now();
+    const cur = normalizeTimerFromMatch(match);
+    const currentLeftMs =
+      cur.endsAt !== null ? Math.min(cur.lengthSec * 1000, Math.max(0, cur.endsAt - now)) : cur.leftMs;
+
+    let nextLengthSec = cur.lengthSec;
+    let nextLeftMs = currentLeftMs;
+    let nextEndsAt: Date | null = cur.endsAt !== null ? new Date(cur.endsAt) : null;
+    let historyLabel = "Timer updated";
+
+    if (input.action === "START") {
+      if (currentLeftMs <= 0) {
+        throw new ValidationError("Timer is at 0:00. Set or reset the timer before starting.");
+      }
+      nextLeftMs = currentLeftMs;
+      nextEndsAt = new Date(now + currentLeftMs);
+      if (match.status === "SCHEDULED" || match.status === "DELAYED") {
+        match.status = "LIVE";
+        if (!match.startedAt) match.startedAt = new Date(now);
+      }
+      historyLabel = `Timer started (${formatTimerClock(Math.ceil(currentLeftMs / 1000))})`;
+    } else if (input.action === "PAUSE") {
+      nextLeftMs = currentLeftMs;
+      nextEndsAt = null;
+      historyLabel = `Timer paused (${formatTimerClock(Math.ceil(currentLeftMs / 1000))})`;
+    } else if (input.action === "RESET") {
+      nextLeftMs = cur.lengthSec * 1000;
+      nextEndsAt = null;
+      historyLabel = `Timer reset to ${formatTimerClock(cur.lengthSec)}`;
+    } else if (input.action === "SET_TIME") {
+      if (!Number.isFinite(input.totalSeconds) || input.totalSeconds < MIN_TIMER_SEC || input.totalSeconds > MAX_TIMER_SEC) {
+        throw new ValidationError("Enter a valid match time between 0:01 and 60:00.");
+      }
+      const rounded = Math.round(input.totalSeconds);
+      nextLengthSec = Math.max(cur.lengthSec, rounded);
+      // When paused/not started and setting full match length, update lengthSec directly if timer hasn't run or user sets new time
+      if (cur.endsAt === null) {
+        nextLengthSec = rounded;
+      }
+      nextLeftMs = rounded * 1000;
+      nextEndsAt = null;
+      historyLabel = `Timer set to ${formatTimerClock(rounded)}`;
+    }
+
+    const nextSeq = (match.scoreEventSeq ?? 0) + 1;
+    const nextVersion = (match.scoreVersion ?? 0) + 1;
+    match.timer = {
+      lengthSec: nextLengthSec,
+      leftMs: nextLeftMs,
+      endsAt: nextEndsAt,
+      updatedAt: new Date(now),
+    };
+    match.timerVersion = (match.timerVersion ?? 0) + 1;
+    match.scoreEventSeq = nextSeq;
+    match.scoreVersion = nextVersion;
+    await match.save(sessionOpts(session));
+
+    const { actorKind, actorId, sessionId } = scorerIdentity(scorer);
+    await MatchScoreEvent.create(
+      [
+        {
+          matchId: match._id,
+          eventId: match.eventId,
+          type: "STATUS",
+          side: undefined,
+          value: 0,
+          previousScoreA: match.scoreA,
+          previousScoreB: match.scoreB,
+          updatedScoreA: match.scoreA,
+          updatedScoreB: match.scoreB,
+          label: historyLabel,
+          actorKind,
+          actorId,
+          sessionId,
+          sequence: nextSeq,
+          matchVersion: nextVersion,
+          idempotencyKey: `timer:${input.matchId}:${nextSeq}:${randomUUID()}`,
+          meta: { timerAction: input.action, lengthSec: nextLengthSec, leftMs: nextLeftMs },
+        },
+      ],
+      { session }
+    );
+    await writeAuditLog(
+      {
+        actorId,
+        action: "MATCH_TIMER_UPDATED",
+        targetType: "Match",
+        targetId: input.matchId,
+        after: { timerAction: input.action, lengthSec: nextLengthSec, leftMs: nextLeftMs, label: historyLabel },
+      },
+      session
+    );
+
     return match;
   });
+
+  publishMatchUpdate(input.matchId, "timer");
+  return normalizeTimerFromMatch(updated);
 }
 
 export async function applyScoreEvent(
@@ -112,14 +422,10 @@ export async function applyScoreEvent(
   if (!input.idempotencyKey.trim()) throw new ValidationError("Idempotency key is required.");
   await connectDB();
 
-  if (scorer.kind === "JUDGE_SESSION") {
-    await assertJudgeCanMutateMatch(scorer.judge, input.matchId);
-  } else {
-    assertAdmin(scorer.actor);
-  }
+  await assertScorerCanMutatePrecheck(scorer, input.matchId);
 
   try {
-    return await withTransaction(async (session) => {
+    const result = await withTransaction(async (session) => {
       // Idempotent replay
       const existing = await bindSession(
         MatchScoreEvent.findOne({ matchId: input.matchId, idempotencyKey: input.idempotencyKey }),
@@ -162,6 +468,8 @@ export async function applyScoreEvent(
         throw new ValidationError("Unsupported score event type.");
       }
 
+      const previousScoreA = match.scoreA;
+      const previousScoreB = match.scoreB;
       const nextSeq = match.scoreEventSeq + 1;
       const nextVersion = match.scoreVersion + 1;
       if (input.side === "A") {
@@ -173,7 +481,10 @@ export async function applyScoreEvent(
       }
       match.scoreEventSeq = nextSeq;
       match.scoreVersion = nextVersion;
-      if (match.status === "SCHEDULED" || match.status === "DELAYED") match.status = "LIVE";
+      if (match.status === "SCHEDULED" || match.status === "DELAYED") {
+        match.status = "LIVE";
+        if (!match.startedAt) match.startedAt = new Date();
+      }
 
       const provisional = provisionalWinnerFromScores({
         rules,
@@ -186,9 +497,7 @@ export async function applyScoreEvent(
       match.provisionalResultMethod = provisional.method;
       await match.save(sessionOpts(session));
 
-      const actorKind = scorer.kind === "ADMIN" ? "ADMIN" : "JUDGE_SESSION";
-      const actorId = scorer.kind === "ADMIN" ? scorer.actor.userId : scorer.judge.credentialId;
-      const sessionId = scorer.kind === "JUDGE_SESSION" ? scorer.judge.sessionId : null;
+      const { actorKind, actorId, sessionId } = scorerIdentity(scorer);
 
       const [created] = await MatchScoreEvent.create(
         [
@@ -198,6 +507,10 @@ export async function applyScoreEvent(
             type: input.type,
             side: input.side,
             value: delta,
+            previousScoreA,
+            previousScoreB,
+            updatedScoreA: match.scoreA,
+            updatedScoreB: match.scoreB,
             label,
             actorKind,
             actorId,
@@ -217,10 +530,14 @@ export async function applyScoreEvent(
           action: "MATCH_SCORE_EVENT",
           targetType: "Match",
           targetId: input.matchId,
+          before: { scoreA: previousScoreA, scoreB: previousScoreB },
           after: {
             type: input.type,
             side: input.side,
             code: input.code,
+            delta,
+            scoreA: match.scoreA,
+            scoreB: match.scoreB,
             sequence: nextSeq,
             actorKind,
             sessionId,
@@ -231,6 +548,8 @@ export async function applyScoreEvent(
 
       return { match, event: created, replayed: false as const };
     });
+    if (!result.replayed) publishMatchUpdate(input.matchId, "score");
+    return result;
   } catch (err) {
     if (isDuplicateKey(err)) {
       const existing = await MatchScoreEvent.findOne({
@@ -251,11 +570,10 @@ export async function undoScoreEvent(
   requireObjectId(input.matchId, "match");
   requireObjectId(input.eventId, "score event");
   await connectDB();
-  if (scorer.kind === "JUDGE_SESSION") await assertJudgeCanMutateMatch(scorer.judge, input.matchId);
-  else assertAdmin(scorer.actor);
+  await assertScorerCanMutatePrecheck(scorer, input.matchId);
 
   try {
-    return await withTransaction(async (session) => {
+    const result = await withTransaction(async (session) => {
       const existingUndo = await bindSession(
         MatchScoreEvent.findOne({ matchId: input.matchId, idempotencyKey: input.idempotencyKey }),
         session
@@ -276,10 +594,12 @@ export async function undoScoreEvent(
         throw new NotFoundError("Score event not found.");
       }
       if (original.reversedByEventId) throw new ConflictError("That event was already undone.");
-      if (original.type === "UNDO" || original.type === "FINALIZE") {
+      if (original.type === "UNDO" || original.type === "FINALIZE" || original.type === "STATUS") {
         throw new ValidationError("That event cannot be undone.");
       }
 
+      const previousScoreA = match.scoreA;
+      const previousScoreB = match.scoreB;
       const nextSeq = match.scoreEventSeq + 1;
       const nextVersion = match.scoreVersion + 1;
       if (original.side === "A") {
@@ -306,8 +626,7 @@ export async function undoScoreEvent(
 
       await match.save(sessionOpts(session));
 
-      const actorKind = scorer.kind === "ADMIN" ? "ADMIN" : "JUDGE_SESSION";
-      const actorId = scorer.kind === "ADMIN" ? scorer.actor.userId : scorer.judge.credentialId;
+      const { actorKind, actorId, sessionId } = scorerIdentity(scorer);
       const [undo] = await MatchScoreEvent.create(
         [
           {
@@ -316,10 +635,14 @@ export async function undoScoreEvent(
             type: "UNDO",
             side: original.side,
             value: -original.value,
+            previousScoreA,
+            previousScoreB,
+            updatedScoreA: match.scoreA,
+            updatedScoreB: match.scoreB,
             label: `Undo: ${original.label}`,
             actorKind,
             actorId,
-            sessionId: scorer.kind === "JUDGE_SESSION" ? scorer.judge.sessionId : null,
+            sessionId,
             sequence: nextSeq,
             matchVersion: nextVersion,
             idempotencyKey: input.idempotencyKey,
@@ -331,8 +654,27 @@ export async function undoScoreEvent(
       original.reversedByEventId = undo._id as unknown as typeof original.reversedByEventId;
       await original.save(sessionOpts(session));
 
+      await writeAuditLog(
+        {
+          actorId,
+          action: "MATCH_SCORE_UNDONE",
+          targetType: "Match",
+          targetId: input.matchId,
+          before: { scoreA: previousScoreA, scoreB: previousScoreB },
+          after: {
+            reversesEventId: String(original._id),
+            scoreA: match.scoreA,
+            scoreB: match.scoreB,
+            actorKind,
+          },
+        },
+        session
+      );
+
       return { match, event: undo, replayed: false as const };
     });
+    if (!result.replayed) publishMatchUpdate(input.matchId, "undo");
+    return result;
   } catch (err) {
     if (isDuplicateKey(err)) {
       const existing = await MatchScoreEvent.findOne({
@@ -382,11 +724,10 @@ export async function finalizeMatchResult(
 ) {
   requireObjectId(input.matchId, "match");
   await connectDB();
-  if (scorer.kind === "JUDGE_SESSION") await assertJudgeCanMutateMatch(scorer.judge, input.matchId);
-  else assertAdmin(scorer.actor);
+  await assertScorerCanMutatePrecheck(scorer, input.matchId);
 
   try {
-    return await withTransaction(async (session) => {
+    const result = await withTransaction(async (session) => {
       const existing = await bindSession(
         MatchScoreEvent.findOne({ matchId: input.matchId, idempotencyKey: input.idempotencyKey }),
         session
@@ -451,8 +792,22 @@ export async function finalizeMatchResult(
 
       const nextSeq = match.scoreEventSeq + 1;
       const nextVersion = match.scoreVersion + 1;
-      const actorKind = scorer.kind === "ADMIN" ? "ADMIN" : "JUDGE_SESSION";
-      const actorId = scorer.kind === "ADMIN" ? scorer.actor.userId : scorer.judge.credentialId;
+      const { actorKind, actorId, sessionId } = scorerIdentity(scorer);
+
+      // Pause clock at the exact instant of finalization so remaining time is preserved.
+      const curTimer = normalizeTimerFromMatch(match);
+      const nowMs = Date.now();
+      const pausedLeftMs =
+        curTimer.endsAt !== null
+          ? Math.min(curTimer.lengthSec * 1000, Math.max(0, curTimer.endsAt - nowMs))
+          : curTimer.leftMs;
+      match.timer = {
+        lengthSec: curTimer.lengthSec,
+        leftMs: pausedLeftMs,
+        endsAt: null,
+        updatedAt: new Date(nowMs),
+      };
+      match.timerVersion = (match.timerVersion ?? 0) + 1;
 
       match.status = "COMPLETED";
       match.resultKind = "OFFICIAL";
@@ -488,10 +843,14 @@ export async function finalizeMatchResult(
             type: "FINALIZE",
             side: null,
             value: 0,
+            previousScoreA: match.scoreA,
+            previousScoreB: match.scoreB,
+            updatedScoreA: match.scoreA,
+            updatedScoreB: match.scoreB,
             label: method,
             actorKind,
             actorId,
-            sessionId: scorer.kind === "JUDGE_SESSION" ? scorer.judge.sessionId : null,
+            sessionId,
             sequence: nextSeq,
             matchVersion: nextVersion,
             idempotencyKey: input.idempotencyKey,
@@ -507,7 +866,7 @@ export async function finalizeMatchResult(
           action: "MATCH_RESULT_FINALIZED",
           targetType: "Match",
           targetId: input.matchId,
-          after: { winnerRegistrationId: winnerId, method, actorKind, effectsKey },
+          after: { winnerRegistrationId: winnerId, method, actorKind, scoreA: match.scoreA, scoreB: match.scoreB, effectsKey },
         },
         session
       );
@@ -534,6 +893,8 @@ export async function finalizeMatchResult(
 
       return { match, replayed: false as const };
     });
+    if (!result.replayed) publishMatchUpdate(input.matchId, "finalize");
+    return result;
   } catch (err) {
     if (isDuplicateKey(err)) {
       const existing = await MatchScoreEvent.findOne({
