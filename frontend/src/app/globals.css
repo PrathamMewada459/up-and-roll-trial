@@ -760,22 +760,22 @@
     }
   }
 
-  /* High-impact comic smash/slam entrance matching the scoring pop-up energy */
+  /* High-impact funky comic slam-dunk entrance matching the scoring pop-up energy */
   @keyframes winner-slam-in {
     0% {
-      transform: scale(3.4) rotate(-12deg);
+      transform: scale(3.6) rotate(-14deg);
       opacity: 0;
     }
-    55% {
-      transform: scale(0.92) rotate(-2deg);
+    52% {
+      transform: scale(0.88) rotate(-5deg);
       opacity: 1;
     }
-    78% {
-      transform: scale(1.03) rotate(0.6deg);
+    76% {
+      transform: scale(1.05) rotate(-2deg);
       opacity: 1;
     }
     100% {
-      transform: scale(1) rotate(0deg);
+      transform: scale(1) rotate(-3deg);
       opacity: 1;
     }
   }
@@ -790,15 +790,28 @@
   }
 
   .winner-slam-title {
-    -webkit-text-stroke: 7px #000;
+    -webkit-text-stroke: 12px #000;
     paint-order: stroke fill;
-    text-shadow: 9px 9px 0 #000;
+    text-shadow: 12px 12px 0 #000;
+  }
+
+  .winner-slam-name-red {
+    -webkit-text-stroke: 9px #000;
+    paint-order: stroke fill;
+    text-shadow: 8px 8px 0 #c8102e, 14px 14px 0 #000;
+  }
+
+  .winner-slam-name-blue {
+    -webkit-text-stroke: 9px #000;
+    paint-order: stroke fill;
+    text-shadow: 8px 8px 0 #2563eb, 14px 14px 0 #000;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .winner-crown-badge,
     .winner-slam-card {
       animation: none;
+      transform: rotate(-3deg);
     }
   }
 

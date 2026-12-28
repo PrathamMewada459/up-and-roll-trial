@@ -1277,29 +1277,22 @@ export function LiveScoreboard(props: ScoreboardProps) {
           {/* Explosive two-sided glossy Bubble Cannon canvas filling the screen from BOTH left and right edges */}
           <WinnerBalloonCannon winner={winner} />
 
-          {/* Huge Smash Pop-Up Winner Centerpiece — Crown, MASSIVE WINNER, Fighter Name only */}
-          <div
-            className={cn(
-              "winner-slam-card relative z-30 flex w-full max-w-4xl flex-col items-center rounded-3xl border-[6px] border-black bg-white px-10 py-14 text-center sm:px-20 sm:py-16",
-              winner === "A"
-                ? "shadow-[0_0_110px_rgba(220,38,38,0.75),16px_16px_0_0_#c8102e]"
-                : "shadow-[0_0_110px_rgba(37,99,235,0.75),16px_16px_0_0_#1d4ed8]"
-            )}
-          >
-            <div className="winner-crown-badge mb-6 flex size-28 items-center justify-center rounded-full border-[5px] border-black bg-amber-400 text-black shadow-[6px_6px_0_0_#000] sm:size-32">
-              <Crown className="size-16 stroke-[2.3] sm:size-20" aria-hidden="true" />
+          {/* Raw Funky Comic Slam-Dunk Winner Overlay — NO white box, direct over bubbles! */}
+          <div className="winner-slam-card pointer-events-none relative z-30 flex w-full max-w-6xl flex-col items-center px-6 text-center">
+            <div className="winner-crown-badge mb-5 flex size-28 items-center justify-center rounded-full border-[5px] border-black bg-amber-400 text-black shadow-[8px_8px_0_0_#000] sm:size-36">
+              <Crown className="size-16 stroke-[2.4] sm:size-20" aria-hidden="true" />
             </div>
 
-            <p
-              className={cn(
-                "winner-slam-title text-display text-[clamp(4.75rem,13vw,10.5rem)] font-black uppercase leading-none tracking-[0.08em]",
-                winner === "A" ? "text-brand-red" : "text-blue-700"
-              )}
-            >
+            <p className="winner-slam-title text-display text-[clamp(5.25rem,16vw,13.5rem)] font-black uppercase leading-[0.95] tracking-[0.06em] text-amber-400">
               WINNER
             </p>
 
-            <h2 className="text-display mt-6 text-[clamp(3rem,7.2vw,6.25rem)] font-bold uppercase leading-tight tracking-wide text-black">
+            <h2
+              className={cn(
+                "text-display mt-5 max-w-[92vw] text-[clamp(3.25rem,8.8vw,7.75rem)] font-black uppercase leading-[1.04] tracking-[0.04em] text-white",
+                winner === "A" ? "winner-slam-name-red" : "winner-slam-name-blue"
+              )}
+            >
               {displayName(winner)}
             </h2>
           </div>
