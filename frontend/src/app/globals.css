@@ -760,8 +760,65 @@
     }
   }
 
+  /* High-impact comic smash/slam entrance matching the scoring pop-up energy */
+  @keyframes winner-slam-in {
+    0% {
+      transform: scale(3.4) rotate(-12deg);
+      opacity: 0;
+    }
+    55% {
+      transform: scale(0.92) rotate(-2deg);
+      opacity: 1;
+    }
+    78% {
+      transform: scale(1.03) rotate(0.6deg);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1) rotate(0deg);
+      opacity: 1;
+    }
+  }
+
+  @keyframes winner-badge-pop {
+    0% {
+      transform: scale(0.5);
+      opacity: 0;
+    }
+    70% {
+      transform: scale(1.08);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
   .winner-crown-badge {
     animation: winner-crown-bob 2.2s ease-in-out infinite;
+  }
+
+  .winner-slam-card {
+    animation: winner-slam-in 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+
+  .winner-method-pop {
+    animation: winner-badge-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+  }
+
+  .winner-slam-title {
+    -webkit-text-stroke: 2.5px #000;
+    text-shadow: 6px 6px 0 #000;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .winner-crown-badge,
+    .winner-slam-card,
+    .winner-method-pop {
+      animation: none;
+    }
   }
 
   /* Tone down continuous hero motion on small screens for battery / focus. */

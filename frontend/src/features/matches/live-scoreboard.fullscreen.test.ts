@@ -24,4 +24,13 @@ describe("LiveScoreboard fullscreen layout, controls & timer invariants", () => 
     expect(SOURCE).toContain("text-[clamp(6.75rem,17.5vh,11.5rem)]");
     expect(SOURCE).toContain("shadow-[6px_6px_0_0_#000]");
   });
+
+  it("displays a button-free smash pop-up winner screen dismissed via Escape", () => {
+    expect(SOURCE).not.toContain("Inspect Scorecard");
+    expect(SOURCE).not.toContain("Back to Matches");
+    expect(SOURCE).toContain("winner-slam-card");
+    expect(SOURCE).toContain("winner-slam-title");
+    expect(SOURCE).toContain("formatWinnerMethod");
+    expect(SOURCE).toContain('e.key === "Escape"');
+  });
 });
