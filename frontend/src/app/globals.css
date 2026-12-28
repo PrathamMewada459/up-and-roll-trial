@@ -780,55 +780,33 @@
     }
   }
 
-  /* Subtle, smooth celebratory float on each W-I-N-N-E-R letter (minimal bounce) */
-  @keyframes winner-letter-hop {
+  /* Gentle perched crown rock on top-left of W */
+  @keyframes winner-crown-perch {
     0%, 100% {
-      transform: translateY(0);
+      transform: translate(212px, 6px) rotate(-14deg);
     }
     50% {
-      transform: translateY(-4px);
+      transform: translate(212px, 0px) rotate(-11deg);
     }
-  }
-
-  @keyframes winner-sparkle-twinkle {
-    0%, 100% {
-      transform: scale(0.75) rotate(0deg);
-      opacity: 0.55;
-    }
-    50% {
-      transform: scale(1.22) rotate(22deg);
-      opacity: 1;
-    }
-  }
-
-  .font-winner {
-    font-family: var(--font-winner), "Arial Black", "Montserrat", sans-serif;
   }
 
   .winner-crown-badge {
     animation: winner-crown-bob 2.4s ease-in-out infinite;
   }
 
+  .winner-crown-perch {
+    animation: winner-crown-perch 2.4s ease-in-out infinite;
+  }
+
   .winner-slam-bouncy {
-    animation: winner-slam-bouncy-in 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: winner-slam-bouncy-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
     will-change: transform, opacity;
-  }
-
-  .winner-letter-hop {
-    transform-box: fill-box;
-    transform-origin: center bottom;
-    animation: winner-letter-hop 2.6s ease-in-out infinite;
-  }
-
-  .winner-sparkle {
-    animation: winner-sparkle-twinkle 1.6s ease-in-out infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .winner-crown-badge,
-    .winner-slam-bouncy,
-    .winner-letter-hop,
-    .winner-sparkle {
+    .winner-crown-perch,
+    .winner-slam-bouncy {
       animation: none;
     }
   }

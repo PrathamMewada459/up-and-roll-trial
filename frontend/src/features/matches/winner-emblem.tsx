@@ -1,335 +1,272 @@
 "use client";
 
 import { useId } from "react";
-import { Crown } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { Side } from "./scoreboard-types";
 
-type LetterPose = {
-  char: string;
-  x: number;
-  y: number;
-  rotate: number;
-  delayMs: number;
-};
-
 /**
- * Smooth symmetrical rainbow-arched W-I-N-N-E-R geometry:
- * Left half (W, I, N) rises cleanly to the crest and right half (N, E, R) mirrors the exact rainbow curve.
- */
-const WINNER_LETTERS: LetterPose[] = [
-  { char: "W", x: 185, y: 218, rotate: -16, delayMs: 0 },
-  { char: "I", x: 320, y: 188, rotate: -8, delayMs: 80 },
-  { char: "N", x: 424, y: 168, rotate: -3, delayMs: 160 },
-  { char: "N", x: 560, y: 168, rotate: 3, delayMs: 240 },
-  { char: "E", x: 684, y: 186, rotate: 9, delayMs: 320 },
-  { char: "R", x: 800, y: 214, rotate: 16, delayMs: 400 },
-];
-
-function SparkleStar({ className, delayMs = 0 }: { className: string; delayMs?: number }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 36 36"
-      className={cn("winner-sparkle pointer-events-none", className)}
-      style={{ animationDelay: `${delayMs}ms` }}
-    >
-      <path
-        d="M18 1 L21.8 14.2 L35 18 L21.8 21.8 L18 35 L14.2 21.8 L1 18 L14.2 14.2 Z"
-        fill="#fde047"
-        stroke="#f59e0b"
-        strokeWidth="1.2"
-      />
-    </svg>
-  );
-}
-
-/**
- * Championship arcade-trophy Winner emblem:
- * - Glossy golden Crown coin with specular glint + flanking golden sunburst rays
- * - Chunky wide geometric (Montserrat 900) arched W-I-N-N-E-R lettering in vivid Blue/Red with
- *   lustrous beveled metallic gold borders, curved comic motion arcs, side speed rays, and golden swoosh
- * - Sleek angled metallic-rimmed jet-black ribbon banner with bold italic geometric fighter name
+ * UP'N'ROLL signature manga / comic pop-art Winner emblem:
+ * - Jaunty black-outlined golden halftone crown with 3 corner-colored jewels perched over W
+ * - Bold slanted comic "WINNER" with black->white->black sticker rim, 3D corner-colored ink-hatched
+ *   extrusion, bright yellow fill + halftone dot shading on the lower half, and 3-spike side bursts
+ * - Skewed white manga nameplate with corner-tinted edge halftones, hard black comic shadow,
+ *   and heavy black italic fighter name with Red/Blue comic offset shadow
  */
 export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
   const uid = useId().replace(/:/g, "");
-  const fillGradId = `winner-fill-${uid}`;
-  const goldBorderId = `winner-gold-border-${uid}`;
-  const goldOuterId = `winner-gold-outer-${uid}`;
-  const swooshGradId = `winner-swoosh-${uid}`;
   const isRed = winner === "A";
-  const accentBright = isRed ? "#fb7185" : "#38bdf8";
-  const accentCore = isRed ? "#e11d48" : "#2563eb";
+
+  const accentHex = isRed ? "#dc2626" : "#2563eb";
+  const accentLightHex = isRed ? "#f43f5e" : "#3b82f6";
+  const dotTint = isRed ? "rgba(220,38,38,0.28)" : "rgba(37,99,235,0.28)";
+
+  const fillGradId = `upn-win-fill-${uid}`;
+  const halftonePatId = `upn-win-dots-${uid}`;
+  const halftoneMaskId = `upn-win-mask-${uid}`;
+  const halftoneGradId = `upn-win-mgrad-${uid}`;
+  const hatchPatId = `upn-win-hatch-${uid}`;
+  const crownDotsId = `upn-crown-dots-${uid}`;
 
   return (
     <div
       data-testid="winner-emblem"
-      className="winner-slam-bouncy pointer-events-none relative z-30 flex w-full max-w-6xl flex-col items-center px-4 text-center select-none"
+      className="winner-slam-bouncy pointer-events-none relative z-30 flex w-full max-w-6xl flex-col items-center px-3 text-center select-none"
     >
-      {/* 1. Glossy Golden Crown Coin + Flanking Sunburst Rays (clear above lettering) */}
-      <div className="relative z-20 mb-2 flex items-center justify-center sm:mb-3">
-        {/* Left Crown Rays */}
-        <svg aria-hidden="true" viewBox="0 0 74 62" className="-mr-1 h-12 w-14 shrink-0 sm:h-16 sm:w-18">
-          <polygon points="70,52 16,12 32,2" fill="#facc15" />
-          <polygon points="62,56 6,42 14,28" fill="#f59e0b" />
-        </svg>
+      {/* 1. Manga Comic "WINNER" Splash Graphic + Perched Crown + 3-Ray Side Bursts */}
+      <div className="relative flex w-full items-center justify-center">
+        <svg
+          role="img"
+          aria-label="WINNER"
+          viewBox="0 0 1120 365"
+          className="w-full max-w-[min(95vw,1060px)] overflow-visible drop-shadow-[0_18px_28px_rgba(0,0,0,0.45)]"
+        >
+          <defs>
+            {/* Bright Comic Canary-to-Gold Base Fill */}
+            <linearGradient id={fillGradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#fff34d" />
+              <stop offset="55%" stopColor="#ffd000" />
+              <stop offset="100%" stopColor="#ffaa00" />
+            </linearGradient>
 
-        {/* Glossy Metallic Gold Crown Coin */}
-        <div className="winner-crown-badge relative flex size-24 items-center justify-center rounded-full border-[4px] border-[#fef08a] bg-[radial-gradient(circle_at_32%_24%,#fff7b2_0%,#facc15_45%,#d97706_100%)] text-[#111318] shadow-[0_0_28px_rgba(250,204,21,0.58),0_8px_18px_rgba(0,0,0,0.45)] sm:size-28">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-8 -rotate-25 rounded-full bg-white/75"
-          />
-          <SparkleStar className="absolute -right-2 -top-2 size-6" delayMs={120} />
-          <Crown className="size-13 stroke-[2.5] sm:size-15" aria-hidden="true" />
-        </div>
+            {/* Comic Pop-Art Halftone Dot Pattern for Lower Half of WINNER */}
+            <pattern id={halftonePatId} width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+              <circle cx="5" cy="5" r="2.7" fill="#f95700" />
+            </pattern>
 
-        {/* Right Crown Rays */}
-        <svg aria-hidden="true" viewBox="0 0 74 62" className="-ml-1 h-12 w-14 shrink-0 sm:h-16 sm:w-18">
-          <polygon points="4,52 58,12 42,2" fill="#facc15" />
-          <polygon points="12,56 68,42 60,28" fill="#f59e0b" />
+            {/* Vertical Fade Mask so Halftone Dots Intensify Toward the Bottom */}
+            <linearGradient id={halftoneGradId} x1="0" y1="0.22" x2="0" y2="0.92">
+              <stop offset="0%" stopColor="#000000" />
+              <stop offset="42%" stopColor="#666666" />
+              <stop offset="100%" stopColor="#ffffff" />
+            </linearGradient>
+            <mask id={halftoneMaskId}>
+              <rect x="0" y="0" width="1120" height="365" fill={`url(#${halftoneGradId})`} />
+            </mask>
+
+            {/* Diagonal Manga Ink Hatching Pattern for the 3D Red/Blue Extrusion */}
+            <pattern id={hatchPatId} width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+              <rect width="9" height="9" fill={accentHex} />
+              <line x1="0" y1="0" x2="0" y2="9" stroke="#090a0f" strokeWidth="2.8" />
+            </pattern>
+
+            {/* Subtle Halftone Pattern Inside the Golden Crown */}
+            <pattern id={crownDotsId} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+              <rect width="7" height="7" fill="#ffd000" />
+              <circle cx="3.5" cy="3.5" r="1.4" fill="#f59e0b" />
+            </pattern>
+          </defs>
+
+          {/* Left 3-Spike Comic Action Burst (Yellow / White / Yellow) hugging W */}
+          <g stroke="#090a0f" strokeWidth="5.5" strokeLinejoin="round">
+            <polygon points="196,198 106,154 98,180" fill="#ffd000" />
+            <polygon points="192,230 82,220 86,248" fill="#ffffff" />
+            <polygon points="200,262 112,288 124,310" fill="#ffd000" />
+          </g>
+
+          {/* Right 3-Spike Comic Action Burst (White / Yellow / White) hugging R */}
+          <g stroke="#090a0f" strokeWidth="5.5" strokeLinejoin="round">
+            <polygon points="924,148 1004,104 1018,128" fill="#ffffff" />
+            <polygon points="930,182 1036,166 1034,194" fill="#ffd000" />
+            <polygon points="924,214 1016,230 1006,254" fill="#ffffff" />
+          </g>
+
+          {/* Main Tilted Comic "WINNER" Block */}
+          <g transform="translate(560, 205) rotate(-5) translate(-560, -205)">
+            {/* Perched Jaunty Manga Crown Directly on Top-Left of W */}
+            <g className="winner-crown-perch" transform="translate(212, 6) rotate(-14)">
+              {/* Crown Body */}
+              <path
+                d="M14,82 L0,22 L42,50 L68,8 L94,50 L136,22 L122,82 Z"
+                fill={`url(#${crownDotsId})`}
+                stroke="#090a0f"
+                strokeWidth="7"
+                strokeLinejoin="round"
+              />
+              {/* Crown Base Band */}
+              <rect
+                x="14"
+                y="78"
+                width="108"
+                height="16"
+                rx="3"
+                fill="#ffaa00"
+                stroke="#090a0f"
+                strokeWidth="6.5"
+              />
+              {/* 3 Glossy Corner-Colored Crown Jewels */}
+              <circle cx="0" cy="20" r="11.5" fill={accentLightHex} stroke="#090a0f" strokeWidth="5.5" />
+              <circle cx="-3" cy="17" r="3" fill="#ffffff" />
+              <circle cx="68" cy="6" r="13" fill={accentLightHex} stroke="#090a0f" strokeWidth="5.5" />
+              <circle cx="64" cy="2" r="3.5" fill="#ffffff" />
+              <circle cx="136" cy="20" r="11.5" fill={accentLightHex} stroke="#090a0f" strokeWidth="5.5" />
+              <circle cx="133" cy="17" r="3" fill="#ffffff" />
+            </g>
+
+            {/* Skewed Bold Comic "WINNER" Layers */}
+            <g transform="skewX(-12)">
+              {/* Layer 1: Chunky Outer Black Comic Drop-Block Shadow */}
+              <text
+                x="634"
+                y="302"
+                textAnchor="middle"
+                className="text-display"
+                fontSize="248"
+                fontWeight="700"
+                letterSpacing="-3"
+                fill="#090a0f"
+                stroke="#090a0f"
+                strokeWidth="40"
+                strokeLinejoin="round"
+                paintOrder="stroke fill"
+              >
+                WINNER
+              </text>
+
+              {/* Layer 2: 3D Extruded Red/Blue Ink-Hatched Comic Depth */}
+              <text
+                x="628"
+                y="294"
+                textAnchor="middle"
+                className="text-display"
+                fontSize="248"
+                fontWeight="700"
+                letterSpacing="-3"
+                fill={`url(#${hatchPatId})`}
+                stroke={`url(#${hatchPatId})`}
+                strokeWidth="28"
+                strokeLinejoin="round"
+                paintOrder="stroke fill"
+              >
+                WINNER
+              </text>
+
+              {/* Layer 3: Outer Black Rim Around the White Sticker Border */}
+              <text
+                x="618"
+                y="274"
+                textAnchor="middle"
+                className="text-display"
+                fontSize="248"
+                fontWeight="700"
+                letterSpacing="-3"
+                fill="#090a0f"
+                stroke="#090a0f"
+                strokeWidth="36"
+                strokeLinejoin="round"
+                paintOrder="stroke fill"
+              >
+                WINNER
+              </text>
+
+              {/* Layer 4: Crisp White Comic Sticker Rim */}
+              <text
+                x="618"
+                y="274"
+                textAnchor="middle"
+                className="text-display"
+                fontSize="248"
+                fontWeight="700"
+                letterSpacing="-3"
+                fill="#ffffff"
+                stroke="#ffffff"
+                strokeWidth="24"
+                strokeLinejoin="round"
+                paintOrder="stroke fill"
+              >
+                WINNER
+              </text>
+
+              {/* Layer 5: Inner Crisp Black Keyline + Bright Yellow/Gold Fill */}
+              <text
+                x="618"
+                y="274"
+                textAnchor="middle"
+                className="text-display"
+                fontSize="248"
+                fontWeight="700"
+                letterSpacing="-3"
+                fill={`url(#${fillGradId})`}
+                stroke="#090a0f"
+                strokeWidth="12"
+                strokeLinejoin="round"
+                paintOrder="stroke fill"
+              >
+                WINNER
+              </text>
+
+              {/* Layer 6: Pop-Art Orange Halftone Dot Shading on Lower Half of Letters */}
+              <text
+                x="618"
+                y="274"
+                textAnchor="middle"
+                className="text-display"
+                fontSize="248"
+                fontWeight="700"
+                letterSpacing="-3"
+                fill={`url(#${halftonePatId})`}
+                mask={`url(#${halftoneMaskId})`}
+              >
+                WINNER
+              </text>
+            </g>
+          </g>
         </svg>
       </div>
 
-      {/* 2. Chunky Wide Arched W-I-N-N-E-R + Side Speed Sparks + Motion Arcs + Twinkling Stars */}
-      <div className="relative z-10 flex w-full items-center justify-center">
-        {/* Left Yellow + White Speed Rays */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 88 80"
-          className="-mr-4 hidden h-18 w-20 shrink-0 sm:block md:h-24 md:w-24"
-        >
-          <polygon points="82,44 12,8 4,24" fill="#facc15" />
-          <polygon points="78,58 10,48 12,64" fill="#ffffff" />
-        </svg>
-
-        <div className="relative w-full max-w-[min(88vw,960px)]">
-          {/* Twinkling Golden Sparkle Stars around WINNER */}
-          <SparkleStar className="absolute left-0 bottom-0 size-7 sm:left-4 sm:size-9" delayMs={0} />
-          <SparkleStar className="absolute right-[26%] bottom-0 size-6 sm:size-8" delayMs={320} />
-
-          <svg
-            role="img"
-            aria-label="WINNER"
-            viewBox="55 0 850 268"
-            className="w-full overflow-visible drop-shadow-[0_14px_26px_rgba(0,0,0,0.55)]"
-          >
-            <defs>
-              {/* Vivid Corner Fill Gradient (Electric Blue or Crimson Red) */}
-              <linearGradient id={fillGradId} x1="0" y1="0" x2="0" y2="1">
-                {isRed ? (
-                  <>
-                    <stop offset="0%" stopColor="#fb7185" />
-                    <stop offset="42%" stopColor="#dc2626" />
-                    <stop offset="100%" stopColor="#991b1b" />
-                  </>
-                ) : (
-                  <>
-                    <stop offset="0%" stopColor="#38bdf8" />
-                    <stop offset="42%" stopColor="#1d63ff" />
-                    <stop offset="100%" stopColor="#1034a6" />
-                  </>
-                )}
-              </linearGradient>
-
-              {/* Lustrous Metallic Gold Rim Gradient */}
-              <linearGradient id={goldBorderId} x1="0" y1="0" x2="0.8" y2="1">
-                <stop offset="0%" stopColor="#fff7b8" />
-                <stop offset="28%" stopColor="#facc15" />
-                <stop offset="56%" stopColor="#fef9c3" />
-                <stop offset="80%" stopColor="#d97706" />
-                <stop offset="100%" stopColor="#f59e0b" />
-              </linearGradient>
-
-              {/* Warm Burnished Gold 3D Outer Bevel */}
-              <linearGradient id={goldOuterId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#ca8a04" />
-                <stop offset="100%" stopColor="#78350f" />
-              </linearGradient>
-
-              {/* Curved Golden Swoosh Underline Gradient */}
-              <linearGradient id={swooshGradId} x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#f59e0b" stopOpacity="0" />
-                <stop offset="28%" stopColor="#facc15" />
-                <stop offset="50%" stopColor="#fff9c4" />
-                <stop offset="72%" stopColor="#f59e0b" />
-                <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-
-            {/* Playful Curved Motion Arcs top-left of W */}
-            <path
-              d="M72 116 Q98 84 138 78"
-              fill="none"
-              stroke="#fde047"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-              opacity="0.9"
-            />
-            <path
-              d="M84 128 Q106 102 136 98"
-              fill="none"
-              stroke="#fef08a"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              opacity="0.72"
-            />
-
-            {/* Subtle Motion Arcs bottom-right of R */}
-            <path
-              d="M852 224 Q874 206 878 182"
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="3"
-              strokeLinecap="round"
-              opacity="0.72"
-            />
-            <path
-              d="M866 232 Q886 216 888 196"
-              fill="none"
-              stroke="#fef08a"
-              strokeWidth="2"
-              strokeLinecap="round"
-              opacity="0.58"
-            />
-
-            {/* Chunky Wide Arched W-I-N-N-E-R Letters (subtle calm float) */}
-            {WINNER_LETTERS.map((l, idx) => (
-              <g key={`${l.char}-${idx}`} transform={`translate(${l.x}, ${l.y}) rotate(${l.rotate})`}>
-                <g className="winner-letter-hop" style={{ animationDelay: `${l.delayMs}ms` }}>
-                  {/* 1. Deep 3D Shadow Drop */}
-                  <text
-                    x="5"
-                    y="12"
-                    textAnchor="middle"
-                    className="font-winner"
-                    fontSize="168"
-                    fontWeight="900"
-                    fill="#050814"
-                    stroke="#050814"
-                    strokeWidth="30"
-                    strokeLinejoin="round"
-                    paintOrder="stroke fill"
-                    opacity="0.78"
-                  >
-                    {l.char}
-                  </text>
-
-                  {/* 2. Burnished Gold 3D Bevel Depth */}
-                  <text
-                    x="2"
-                    y="6"
-                    textAnchor="middle"
-                    className="font-winner"
-                    fontSize="168"
-                    fontWeight="900"
-                    fill={`url(#${goldOuterId})`}
-                    stroke={`url(#${goldOuterId})`}
-                    strokeWidth="26"
-                    strokeLinejoin="round"
-                    paintOrder="stroke fill"
-                  >
-                    {l.char}
-                  </text>
-
-                  {/* 3. Glossy Electric Blue / Crimson Red Letter with Bright Metallic Gold Rim */}
-                  <text
-                    x="0"
-                    y="0"
-                    textAnchor="middle"
-                    className="font-winner"
-                    fontSize="168"
-                    fontWeight="900"
-                    fill={`url(#${fillGradId})`}
-                    stroke={`url(#${goldBorderId})`}
-                    strokeWidth="20"
-                    strokeLinejoin="round"
-                    paintOrder="stroke fill"
-                  >
-                    {l.char}
-                  </text>
-                </g>
-              </g>
-            ))}
-
-            {/* Curved Golden Energy Swoosh Arc Under WINNER */}
-            <path
-              d="M205 256 Q480 202 745 244 Q480 220 205 256 Z"
-              fill={`url(#${swooshGradId})`}
-            />
-          </svg>
-        </div>
-
-        {/* Right Yellow + White Speed Rays */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 88 80"
-          className="-ml-4 hidden h-18 w-20 shrink-0 sm:block md:h-24 md:w-24"
-        >
-          <polygon points="6,44 76,8 84,24" fill="#facc15" />
-          <polygon points="10,58 78,48 76,64" fill="#ffffff" />
-        </svg>
-      </div>
-
-      {/* 3. Sleek Angled Metallic-Rimmed Jet-Black Name Banner + Wide Bold Italic Geometric Name */}
-      <div className="relative z-20 mt-1 flex max-w-[96vw] items-center justify-center sm:mt-2">
-        {/* Left Glowing Corner Triangle */}
-        <svg aria-hidden="true" viewBox="0 0 36 36" className="mr-1.5 hidden h-7 w-7 shrink-0 sm:block">
-          <polygon points="32,6 4,20 32,32" fill={accentBright} />
-        </svg>
-
-        {/* Sleek Angled Metallic-Bordered Pill Ribbon */}
+      {/* 2. Skewed White Manga Nameplate Banner + Edge Halftone Dots + Bold Black/Accent Fighter Name */}
+      <div className="relative z-20 -mt-5 sm:-mt-8">
         <div
-          className={cn(
-            "relative -rotate-[3deg] -skew-x-10 rounded-2xl p-[4px] shadow-[0_14px_32px_rgba(0,0,0,0.65)]",
-            isRed
-              ? "bg-gradient-to-r from-[#fda4af] via-[#e11d48] to-[#fda4af] shadow-[0_0_28px_rgba(225,29,72,0.58),0_14px_30px_rgba(0,0,0,0.6)]"
-              : "bg-gradient-to-r from-[#bae6fd] via-[#2563eb] to-[#bae6fd] shadow-[0_0_28px_rgba(56,189,248,0.58),0_14px_30px_rgba(0,0,0,0.6)]"
-          )}
+          className="relative -rotate-[3deg] -skew-x-12 overflow-hidden border-[5px] border-[#090a0f] bg-white px-8 py-2.5 shadow-[10px_11px_0_0_#090a0f] sm:px-14 sm:py-3.5"
         >
-          {/* Warm Golden Glint Highlight on Bottom-Left Rim */}
+          {/* Left-edge Manga Halftone Dot Accent */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-1 left-8 h-2.5 w-24 rounded-full bg-amber-300/85 blur-[3px]"
+            className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-24"
+            style={{
+              backgroundImage: `radial-gradient(${dotTint} 2.2px, transparent 2.3px)`,
+              backgroundSize: "8px 8px",
+              maskImage: "linear-gradient(to right, black 35%, transparent 100%)",
+              WebkitMaskImage: "linear-gradient(to right, black 35%, transparent 100%)",
+            }}
+          />
+          {/* Right-edge Manga Halftone Dot Accent */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-24"
+            style={{
+              backgroundImage: `radial-gradient(${dotTint} 2.2px, transparent 2.3px)`,
+              backgroundSize: "8px 8px",
+              maskImage: "linear-gradient(to left, black 35%, transparent 100%)",
+              WebkitMaskImage: "linear-gradient(to left, black 35%, transparent 100%)",
+            }}
           />
 
-          <div className="rounded-[12px] bg-[#060913] px-8 py-3 sm:px-14 sm:py-4">
-            <h2
-              className="font-winner max-w-[84vw] text-[clamp(1.85rem,5.2vw,4.25rem)] font-black italic uppercase leading-none tracking-[0.02em] text-white"
-              style={{ textShadow: `0 4px 14px ${accentCore}66` }}
-            >
-              {name}
-            </h2>
-          </div>
-
-          {/* Twin Curved Golden Accent Swooshes Tucked Under Bottom-Right */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 180 42"
-            className="pointer-events-none absolute -bottom-7 right-3 h-8 w-36 sm:h-9 sm:w-44"
+          <h2
+            className="text-display relative z-10 max-w-[82vw] text-[clamp(2.25rem,6.4vw,5.25rem)] font-bold italic uppercase leading-none tracking-[0.04em] text-[#090a0f]"
+            style={{ textShadow: `3px 3px 0 ${accentHex}` }}
           >
-            <path
-              d="M12 34 Q112 26 168 4 Q122 32 12 34 Z"
-              fill="#facc15"
-            />
-            <path
-              d="M64 38 Q128 32 170 16"
-              fill="none"
-              stroke="#fde047"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              opacity="0.85"
-            />
-          </svg>
+            {name}
+          </h2>
         </div>
-
-        {/* Right Glowing Corner Triangle */}
-        <svg aria-hidden="true" viewBox="0 0 36 36" className="ml-1.5 hidden h-7 w-7 shrink-0 sm:block">
-          <polygon points="4,6 32,20 4,32" fill={accentBright} />
-        </svg>
-
-        {/* Bottom-Right Golden Accent Star */}
-        <SparkleStar className="absolute -bottom-6 right-1 size-7 sm:-right-5 sm:size-8" delayMs={460} />
       </div>
     </div>
   );

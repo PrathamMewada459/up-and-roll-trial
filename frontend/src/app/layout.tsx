@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Montserrat, Oswald, Permanent_Marker } from "next/font/google";
+import { Inter, Oswald, Permanent_Marker } from "next/font/google";
 import Providers from "@/components/Providers";
 import { absoluteUrl, getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
@@ -21,14 +21,6 @@ const funky = Permanent_Marker({
   variable: "--font-funky-face",
   subsets: ["latin"],
   weight: "400",
-});
-
-/** Wide chunky geometric display face used strictly for the Championship Winner emblem. */
-const montserrat = Montserrat({
-  variable: "--font-winner",
-  subsets: ["latin"],
-  weight: ["800", "900"],
-  style: ["normal", "italic"],
 });
 
 const siteUrl = getSiteUrl();
@@ -169,7 +161,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${oswald.variable} ${funky.variable} ${montserrat.variable} antialiased`}>
+      <body className={`${inter.variable} ${oswald.variable} ${funky.variable} antialiased`}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
