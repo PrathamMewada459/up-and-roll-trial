@@ -304,13 +304,22 @@ export function undoFx() {
 }
 
 export function tingFx(clock: Element | null, times: 1 | 2) {
-  // Clean warm milestone chime (880Hz + soft fifth harmonic) — no shrill repetitive tinging
-  for (let i = 0; i < times; i++) {
-    tone(880, 0.24, "sine", 0.16, i * 0.16);
-    tone(1318.5, 0.2, "triangle", 0.05, i * 0.16);
+  if (times === 1) {
+    // Clean single 30-second heads-up chime
+    tone(880, 0.24, "sine", 0.16, 0);
+    tone(1318.5, 0.2, "triangle", 0.05, 0);
+    buzz(35);
+    if (clock && !calm()) clock.animate([{ transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 300 });
+    return;
   }
-  buzz(times === 2 ? [50, 70, 50] : 35);
-  if (clock && !calm()) clock.animate([{ transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 320 });
+
+  // Final 10-second countdown crisp clock "tik-tik" (two tight percussive ticks per second)
+  tone(1150, 0.036, "triangle", 0.24, 0, 620);
+  tone(2200, 0.022, "sine", 0.09, 0, 1100);
+  tone(1420, 0.036, "triangle", 0.22, 0.135, 760);
+  tone(2600, 0.022, "sine", 0.08, 0.135, 1300);
+  buzz([30, 65, 30]);
+  if (clock && !calm()) clock.animate([{ transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: 240 });
 }
 
 export function timeUpFx(root: Element | null) {

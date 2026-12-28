@@ -44,9 +44,10 @@ export function formatClock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-/** Clean restrained milestone cues: 30s warning, 10s warning, and final 3-2-1 countdown only (no repetitive ting spam). */
+/** Countdown audio cues: single 30s warning chime (`1`), then final 10..1s tik-tik countdown (`2`). */
 export function tingsForSecond(second: number): 0 | 1 | 2 {
-  if (second === 30 || second === 10 || second === 3 || second === 2 || second === 1) return 1;
+  if (second === 30) return 1;
+  if (second >= 1 && second <= 10) return 2;
   return 0;
 }
 

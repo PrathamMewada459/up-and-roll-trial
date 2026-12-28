@@ -48,18 +48,15 @@ describe("scoreboard clock", () => {
     expect(formatClock(0)).toBe("0:00");
   });
 
-  it("emits clean milestone cues only at 30s, 10s, and 3-2-1 without repetitive ting spam", () => {
+  it("emits 30s warning cue (1) and final 10..1s tik-tik countdown cues (2)", () => {
     expect(tingsForSecond(31)).toBe(0);
     expect(tingsForSecond(30)).toBe(1);
     expect(tingsForSecond(29)).toBe(0);
     expect(tingsForSecond(15)).toBe(0);
     expect(tingsForSecond(11)).toBe(0);
-    expect(tingsForSecond(10)).toBe(1);
-    expect(tingsForSecond(9)).toBe(0);
-    expect(tingsForSecond(4)).toBe(0);
-    expect(tingsForSecond(3)).toBe(1);
-    expect(tingsForSecond(2)).toBe(1);
-    expect(tingsForSecond(1)).toBe(1);
+    for (let s = 10; s >= 1; s -= 1) {
+      expect(tingsForSecond(s)).toBe(2);
+    }
     expect(tingsForSecond(0)).toBe(0);
   });
 
