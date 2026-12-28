@@ -38,6 +38,7 @@ import {
 import * as fx from "./scoreboard-effects";
 import type { ScoreboardProps, ScoreboardResult, ScoreboardSnapshot, Side } from "./scoreboard-types";
 import { WinnerBalloonCannon } from "./winner-balloon-cannon";
+import { WinnerEmblem } from "./winner-emblem";
 
 const SUBMISSION_ARM_TIMEOUT_MS = 4000;
 
@@ -1277,25 +1278,8 @@ export function LiveScoreboard(props: ScoreboardProps) {
           {/* Explosive two-sided glossy Bubble Cannon canvas filling the screen from BOTH left and right edges */}
           <WinnerBalloonCannon winner={winner} />
 
-          {/* Raw Funky Comic Slam-Dunk Winner Overlay — NO white box, direct over bubbles! */}
-          <div className="winner-slam-card pointer-events-none relative z-30 flex w-full max-w-6xl flex-col items-center px-6 text-center">
-            <div className="winner-crown-badge mb-5 flex size-28 items-center justify-center rounded-full border-[5px] border-black bg-amber-400 text-black shadow-[8px_8px_0_0_#000] sm:size-36">
-              <Crown className="size-16 stroke-[2.4] sm:size-20" aria-hidden="true" />
-            </div>
-
-            <p className="winner-slam-title text-display text-[clamp(5.25rem,16vw,13.5rem)] font-black uppercase leading-[0.95] tracking-[0.07em] text-amber-400">
-              WINNER
-            </p>
-
-            <h2
-              className={cn(
-                "text-display mt-5 max-w-[94vw] text-[clamp(2.85rem,7.8vw,7rem)] font-black uppercase leading-[1.08] tracking-[0.05em] text-white",
-                winner === "A" ? "winner-slam-name-red" : "winner-slam-name-blue"
-              )}
-            >
-              {displayName(winner)}
-            </h2>
-          </div>
+          {/* Arcade-Comic Slam-Dunk Winner Emblem over Explosive Glossy Bubbles */}
+          <WinnerEmblem winner={winner} name={displayName(winner)} />
         </div>
       )}
     </div>

@@ -25,15 +25,11 @@ describe("LiveScoreboard fullscreen layout, controls & timer invariants", () => 
     expect(SOURCE).toContain("shadow-[6px_6px_0_0_#000]");
   });
 
-  it("displays a box-free funky comic slam winner screen dismissed via Escape", () => {
+  it("displays the arcade-comic WinnerEmblem without buttons or win reason and dismisses via Escape", () => {
     expect(SOURCE).not.toContain("Inspect Scorecard");
     expect(SOURCE).not.toContain("Back to Matches");
     expect(SOURCE).not.toContain("formatWinnerMethod");
-    expect(SOURCE).not.toContain("winner-method-pop");
-    expect(SOURCE).toContain("winner-slam-card");
-    expect(SOURCE).toContain("winner-slam-title");
-    expect(SOURCE).toContain("winner-slam-name-red");
-    expect(SOURCE).toContain("winner-slam-name-blue");
+    expect(SOURCE).toContain("<WinnerEmblem");
     expect(SOURCE).toContain('e.key === "Escape"');
   });
 });

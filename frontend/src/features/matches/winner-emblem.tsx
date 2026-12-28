@@ -1,0 +1,242 @@
+"use client";
+
+import { useId } from "react";
+import { Crown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { Side } from "./scoreboard-types";
+
+/**
+ * Arcade / comic-book Winner emblem matching the dynamic slam aesthetic:
+ * - Glossy golden crown medallion with flanking comic burst rays
+ * - Massive 3D-extruded gold-gradient "WINNER" SVG lettering (zero font stroke artifacts) + side sparks
+ * - Skewed Red/Blue comic ribbon banner with bold italic white fighter name + corner accent triangles
+ */
+export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
+  const uid = useId().replace(/:/g, "");
+  const gradId = `winner-gold-${uid}`;
+  const isRed = winner === "A";
+  const accentFill = isRed ? "#e11d48" : "#2563eb";
+  const accentBright = isRed ? "#fb7185" : "#3b82f6";
+
+  return (
+    <div
+      data-testid="winner-emblem"
+      className="winner-slam-card pointer-events-none relative z-30 flex w-full max-w-5xl flex-col items-center px-4 text-center select-none"
+    >
+      {/* 1. Golden Crown Medallion + Flanking Comic Burst Rays */}
+      <div className="relative z-20 -mb-4 flex items-center justify-center sm:-mb-6">
+        {/* Left Crown Rays */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 80 70"
+          className="-mr-1 h-12 w-14 shrink-0 sm:h-16 sm:w-18"
+        >
+          <polygon
+            points="74,60 12,18 32,4"
+            fill="#ffd014"
+            stroke="#080a10"
+            strokeWidth="5"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="66,64 4,48 14,32"
+            fill="#ffae00"
+            stroke="#080a10"
+            strokeWidth="5"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        {/* Glossy Golden Crown Coin */}
+        <div className="winner-crown-badge relative flex size-24 items-center justify-center rounded-full border-[5px] border-[#080a10] bg-[radial-gradient(circle_at_30%_25%,#fff380_0%,#ffcc00_48%,#f59e0b_100%)] text-[#080a10] shadow-[6px_7px_0_0_#080a10] sm:size-30">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-7 -rotate-25 rounded-full bg-white/70"
+          />
+          <Crown className="size-13 stroke-[2.6] sm:size-16" aria-hidden="true" />
+        </div>
+
+        {/* Right Crown Rays */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 80 70"
+          className="-ml-1 h-12 w-14 shrink-0 sm:h-16 sm:w-18"
+        >
+          <polygon
+            points="6,60 68,18 48,4"
+            fill="#ffd014"
+            stroke="#080a10"
+            strokeWidth="5"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="14,64 76,48 66,32"
+            fill="#ffae00"
+            stroke="#080a10"
+            strokeWidth="5"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+
+      {/* 2. Massive 3D Gold-Gradient "WINNER" SVG Lettering + Side Yellow/White Sparks */}
+      <div className="relative z-10 flex w-full items-center justify-center">
+        {/* Left Yellow/White Comic Sparks */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 76 74"
+          className="-mr-3 hidden h-16 w-16 shrink-0 sm:block md:h-20 md:w-20"
+        >
+          <polygon
+            points="70,42 10,8 4,24"
+            fill="#ffd014"
+            stroke="#080a10"
+            strokeWidth="4.5"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="68,54 8,44 10,60"
+            fill="#ffffff"
+            stroke="#080a10"
+            strokeWidth="4.5"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        <svg
+          role="img"
+          aria-label="WINNER"
+          viewBox="0 0 920 225"
+          className="w-full max-w-[min(86vw,840px)] overflow-visible drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
+        >
+          <defs>
+            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#fff480" />
+              <stop offset="46%" stopColor="#ffcc00" />
+              <stop offset="100%" stopColor="#ff9100" />
+            </linearGradient>
+          </defs>
+
+          <g transform="skewX(-7)">
+            {/* Deep 3D Comic Black Extrusion Layer */}
+            <text
+              x="489"
+              y="186"
+              textAnchor="middle"
+              className="text-display"
+              fontSize="196"
+              fontWeight="900"
+              letterSpacing="6"
+              fill="#07090f"
+              stroke="#07090f"
+              strokeWidth="26"
+              strokeLinejoin="round"
+              paintOrder="stroke fill"
+            >
+              WINNER
+            </text>
+
+            {/* Primary Crisp Marker-Outlined Gold Gradient Text */}
+            <text
+              x="481"
+              y="174"
+              textAnchor="middle"
+              className="text-display"
+              fontSize="196"
+              fontWeight="900"
+              letterSpacing="6"
+              fill={`url(#${gradId})`}
+              stroke="#07090f"
+              strokeWidth="22"
+              strokeLinejoin="round"
+              paintOrder="stroke fill"
+            >
+              WINNER
+            </text>
+          </g>
+        </svg>
+
+        {/* Right Yellow/White Comic Sparks */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 76 74"
+          className="-ml-3 hidden h-16 w-16 shrink-0 sm:block md:h-20 md:w-20"
+        >
+          <polygon
+            points="6,42 66,8 72,24"
+            fill="#ffffff"
+            stroke="#080a10"
+            strokeWidth="4.5"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="8,54 68,44 66,60"
+            fill="#ffd014"
+            stroke="#080a10"
+            strokeWidth="4.5"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+
+      {/* 3. Dynamic Skewed Red/Blue Comic Name Ribbon + Bold Italic White Fighter Name */}
+      <div className="relative z-20 -mt-3 flex max-w-[94vw] items-center justify-center sm:-mt-5">
+        {/* Left Accent Triangle */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 42 46"
+          className="-mr-2 hidden h-9 w-9 shrink-0 sm:block"
+        >
+          <polygon
+            points="38,38 6,12 34,6"
+            fill={accentBright}
+            stroke="#080a10"
+            strokeWidth="4.5"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        {/* Colored Outer Comic Ribbon Frame */}
+        <div
+          className={cn(
+            "relative -skew-x-10 rounded-xl border-[5px] border-[#080a10] p-1.5 shadow-[8px_10px_0_0_#080a10] sm:p-2",
+            isRed
+              ? "bg-gradient-to-b from-[#f43f5e] via-[#dc2626] to-[#991b1b]"
+              : "bg-gradient-to-b from-[#3b82f6] via-[#2563eb] to-[#1d4ed8]"
+          )}
+        >
+          {/* Inner Jet-Black Backing Plate */}
+          <div className="rounded-lg bg-[#080a10] px-6 py-2 sm:px-10 sm:py-2.5">
+            <h2
+              className="winner-ribbon-name text-display max-w-[82vw] text-[clamp(2rem,6vw,4.75rem)] font-black uppercase leading-none tracking-[0.04em] text-white"
+            >
+              {name}
+            </h2>
+          </div>
+
+          {/* Sharp Bottom Highlight Speed-Slash */}
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-1 h-1.5 w-[86%] rounded-full"
+            style={{ backgroundColor: accentFill }}
+          />
+        </div>
+
+        {/* Right Accent Triangle */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 42 46"
+          className="-ml-2 hidden h-9 w-9 shrink-0 sm:block"
+        >
+          <polygon
+            points="4,38 36,12 8,6"
+            fill={accentBright}
+            stroke="#080a10"
+            strokeWidth="4.5"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+  );
+}

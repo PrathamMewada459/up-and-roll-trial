@@ -789,25 +789,11 @@
     will-change: transform, opacity;
   }
 
-  .winner-slam-title {
-    -webkit-text-stroke: 16px #000;
+  .winner-ribbon-name {
+    -webkit-text-stroke: 8px #080a10;
     paint-order: stroke fill;
     stroke-linejoin: round;
-    filter: drop-shadow(6px 7px 0 #000);
-  }
-
-  .winner-slam-name-red {
-    -webkit-text-stroke: 12px #000;
-    paint-order: stroke fill;
-    stroke-linejoin: round;
-    filter: drop-shadow(5px 5px 0 #c8102e) drop-shadow(4px 5px 0 #000);
-  }
-
-  .winner-slam-name-blue {
-    -webkit-text-stroke: 12px #000;
-    paint-order: stroke fill;
-    stroke-linejoin: round;
-    filter: drop-shadow(5px 5px 0 #2563eb) drop-shadow(4px 5px 0 #000);
+    text-shadow: 4px 5px 0 #080a10;
   }
 
   @media (prefers-reduced-motion: reduce) {
