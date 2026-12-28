@@ -1283,13 +1283,13 @@ export function LiveScoreboard(props: ScoreboardProps) {
               <Crown className="size-16 stroke-[2.4] sm:size-20" aria-hidden="true" />
             </div>
 
-            <p className="winner-slam-title text-display text-[clamp(5.25rem,16vw,13.5rem)] font-black uppercase leading-[0.95] tracking-[0.06em] text-amber-400">
+            <p className="winner-slam-title text-display text-[clamp(5.25rem,16vw,13.5rem)] font-black uppercase leading-[0.95] tracking-[0.07em] text-amber-400">
               WINNER
             </p>
 
             <h2
               className={cn(
-                "text-display mt-5 max-w-[92vw] text-[clamp(3.25rem,8.8vw,7.75rem)] font-black uppercase leading-[1.04] tracking-[0.04em] text-white",
+                "text-display mt-5 max-w-[94vw] text-[clamp(2.85rem,7.8vw,7rem)] font-black uppercase leading-[1.08] tracking-[0.05em] text-white",
                 winner === "A" ? "winner-slam-name-red" : "winner-slam-name-blue"
               )}
             >
