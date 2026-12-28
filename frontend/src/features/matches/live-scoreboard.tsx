@@ -925,43 +925,6 @@ export function LiveScoreboard(props: ScoreboardProps) {
         })}
       </div>
 
-      {/* Quick In-Fullscreen Referee Decision & Result Triggers (ALWAYS accessible in Fullscreen!) */}
-      {!completed && (
-        <section className="shrink-0 space-y-2.5 border-t-[3px] border-black pt-4" aria-label="End match and record result">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-display inline-block bg-[#faf8f5] px-2 py-0.5 text-base font-semibold uppercase tracking-wider">
-              End Match / Record Result
-            </h2>
-            <button
-              type="button"
-              disabled={working}
-              onClick={() => openEndMatchModal()}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border-2 border-black bg-black px-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-neutral-800 disabled:opacity-40"
-            >
-              <Flag className="size-3.5" />
-              <span>End Match</span>
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {rules.outcomes.map((o) => {
-              const byPoints = o.code === "POINTS";
-              const blocked = byPoints && (!rules.winByHighestScore || (!leader && !rules.allowTies));
-              return (
-                <button
-                  key={o.code}
-                  type="button"
-                  disabled={working || blocked}
-                  onClick={() => openEndMatchModal(o.code)}
-                  className={utilityBtn}
-                >
-                  {o.label}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
       {/* Persistent Ordered Match Activity History (ALWAYS accessible in Fullscreen!) */}
       <section className="shrink-0 border-t-[3px] border-black pt-4" aria-label="Match activity history">
         <div className="rounded-lg border-2 border-black bg-white p-4 shadow-[4px_4px_0_0_#000]">
