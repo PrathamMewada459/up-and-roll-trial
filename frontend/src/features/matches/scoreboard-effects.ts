@@ -168,19 +168,25 @@ function slam(text: string, color: string, hold = 650, subtext?: string, offsetT
   el.dataset.actionLabel = text;
   replaceActiveSlam(el);
 
+  // Animate an inner wrapper so scale/rotate zooms cleanly around the text's own center with ZERO vertical drift
+  const content = document.createElement("div");
+  content.style.cssText = `display:flex;flex-direction:column;align-items:center;justify-content:center;transform-origin:center center;`;
+
   const main = document.createElement("div");
   main.className = "text-display";
   main.style.cssText = `font-weight:700;font-size:clamp(48px,14vw,200px);line-height:1;text-transform:uppercase;color:${color};-webkit-text-stroke:3px #000;text-shadow:8px 8px 0 #000;`;
   main.textContent = text;
-  el.append(main);
+  content.append(main);
 
   if (subtext) {
     const sub = document.createElement("div");
     sub.className = "text-display";
     sub.style.cssText = `margin-top:10px;padding:4px 18px;border:3px solid #000;background:#000;color:#fff;font-weight:700;font-size:clamp(18px,3.2vw,34px);letter-spacing:0.18em;text-transform:uppercase;box-shadow:5px 5px 0 ${color};`;
     sub.textContent = subtext;
-    el.append(sub);
+    content.append(sub);
   }
+
+  el.append(content);
 
   const frames: Keyframe[] = calm()
     ? [{ opacity: 1 }, { opacity: 1 }]
@@ -190,7 +196,7 @@ function slam(text: string, color: string, hold = 650, subtext?: string, offsetT
         { transform: "scale(1) rotate(-4deg)", opacity: 1, offset: 0.8 },
         { transform: "scale(1.4) rotate(-4deg)", opacity: 0 },
       ];
-  el.animate(frames, { duration: hold + 350, easing: "ease-out" }).onfinish = () => {
+  content.animate(frames, { duration: hold + 350, easing: "ease-out" }).onfinish = () => {
     if (activeSlamEl === el) activeSlamEl = null;
     el.remove();
   };
@@ -198,6 +204,9 @@ function slam(text: string, color: string, hold = 650, subtext?: string, offsetT
 
 function shake(el: Element | null, power: number) {
   if (!el || calm()) return;
+  // Never apply CSS transform to document.fullscreenElement — doing so changes the containing block of
+  // position:fixed overlays inside it, causing notifications to jump when the 380ms shake finishes!
+  if (typeof document !== "undefined" && el === document.fullscreenElement) return;
   el.animate(
     [0, 1, -1, 0.7, -0.7, 0.3, 0].map((k) => ({ transform: `translate(${k * power}px, ${-k * power * 0.5}px)` })),
     { duration: 380 }

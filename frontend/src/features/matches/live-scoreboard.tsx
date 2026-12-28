@@ -634,15 +634,11 @@ export function LiveScoreboard(props: ScoreboardProps) {
         </div>
       </header>
 
-      {/* TIMER SECTION: Larger Prominent Clock + Direct Manual MM:SS Editing + Start/Pause/Reset + Undo */}
+      {/* TIMER SECTION: Large Prominent Counter + Direct Manual MM:SS Editing + Start/Pause/Reset + Undo */}
       <section
         className="flex shrink-0 flex-col items-center gap-3.5 border-b-[3px] border-black pb-5 pt-1"
         aria-label="Match timer"
       >
-        <h1 className="text-display bg-[#faf8f5] px-3 py-0.5 text-base font-semibold uppercase tracking-[0.22em]">
-          Timer
-        </h1>
-
         {editingTimer && !running && !completed ? (
           <form
             className="flex flex-col items-center gap-2.5"
@@ -651,7 +647,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
               void commitManualTimer();
             }}
           >
-            <div className="flex items-center gap-2 rounded-2xl border-[4px] border-black bg-white px-6 py-2.5 shadow-[6px_6px_0_0_#000]">
+            <div className="flex items-center gap-2 rounded-2xl border-[4px] border-black bg-white px-7 py-3 shadow-[6px_6px_0_0_#000]">
               <input
                 ref={minInputRef}
                 type="text"
@@ -660,9 +656,9 @@ export function LiveScoreboard(props: ScoreboardProps) {
                 maxLength={2}
                 value={editMinutes}
                 onChange={(e) => setEditMinutes(e.target.value.replace(/\D/g, "").slice(0, 2))}
-                className="text-display w-28 rounded border-2 border-neutral-400 bg-[#faf8f5] py-1 text-center text-6xl font-bold tabular-nums outline-none focus:border-black sm:w-32 sm:text-8xl"
+                className="text-display w-32 rounded border-2 border-neutral-400 bg-[#faf8f5] py-1 text-center text-7xl font-bold tabular-nums outline-none focus:border-black sm:w-40 sm:text-8xl"
               />
-              <span className="text-display text-6xl font-bold sm:text-8xl">:</span>
+              <span className="text-display text-7xl font-bold sm:text-8xl">:</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -670,7 +666,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
                 maxLength={2}
                 value={editSeconds}
                 onChange={(e) => setEditSeconds(e.target.value.replace(/\D/g, "").slice(0, 2))}
-                className="text-display w-28 rounded border-2 border-neutral-400 bg-[#faf8f5] py-1 text-center text-6xl font-bold tabular-nums outline-none focus:border-black sm:w-32 sm:text-8xl"
+                className="text-display w-32 rounded border-2 border-neutral-400 bg-[#faf8f5] py-1 text-center text-7xl font-bold tabular-nums outline-none focus:border-black sm:w-40 sm:text-8xl"
               />
             </div>
             {timerInputError && <p className="text-xs font-semibold text-brand-red">{timerInputError}</p>}
@@ -701,7 +697,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
             onClick={openManualTimerEdit}
             title={!running && !completed ? "Click to edit timer minutes and seconds" : undefined}
             className={cn(
-              "text-display rounded-2xl border-[4px] border-black bg-white px-10 py-2.5 text-[clamp(5.75rem,14vh,9.5rem)] font-bold leading-none tabular-nums shadow-[6px_6px_0_0_#000] sm:px-14 sm:py-3",
+              "text-display rounded-2xl border-[4px] border-black bg-white px-12 py-3 text-[clamp(6.75rem,17.5vh,11.5rem)] font-bold leading-none tabular-nums shadow-[6px_6px_0_0_#000] sm:px-16 sm:py-3.5",
               secondsLeft <= 30 && "text-brand-red",
               !running && !completed && "cursor-pointer transition-transform hover:-translate-y-0.5"
             )}

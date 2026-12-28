@@ -117,26 +117,31 @@ describe("pointFx unified full-screen comic slam notifications", () => {
       expect(slamEl?.style.cssText).toContain("inset:0");
       expect(slamEl?.style.cssText).toContain("align-items:center;justify-content:center");
       expect(slamEl?.style.cssText).toContain("padding-top:20vh");
-      expect(slamEl?.children[0]?.style.cssText).toContain("clamp(48px,14vw,200px)");
-      expect(slamEl?.children[0]?.style.cssText).toContain(`color:${CORNER_COLORS[side]}`);
-      expect(slamEl?.children[0]?.style.cssText).toContain("-webkit-text-stroke:3px #000");
-      expect(slamEl?.children[0]?.style.cssText).toContain("text-shadow:8px 8px 0 #000");
-      expect(slamEl?.lastKeyframes?.[0]).toEqual({ transform: "scale(4) rotate(-14deg)", opacity: 0 });
+      // Inner content wrapper holds the animation so zooming never shifts vertical position
+      const content = slamEl?.children[0];
+      expect(content?.style.cssText).toContain("transform-origin:center center");
+      expect(content?.children[0]?.style.cssText).toContain("clamp(48px,14vw,200px)");
+      expect(content?.children[0]?.style.cssText).toContain(`color:${CORNER_COLORS[side]}`);
+      expect(content?.children[0]?.style.cssText).toContain("-webkit-text-stroke:3px #000");
+      expect(content?.children[0]?.style.cssText).toContain("text-shadow:8px 8px 0 #000");
+      expect(content?.lastKeyframes?.[0]).toEqual({ transform: "scale(4) rotate(-14deg)", opacity: 0 });
     }
 
     // Rapid actions replace the previous active slam cleanly instead of stacking
     expect(body.children.filter((el) => el.dataset.notificationStyle === "comic-slam").length).toBe(1);
   });
 
-  it("mounts notifications inside document.fullscreenElement when fullscreen is active", () => {
+  it("mounts inside fullscreenElement without shaking it (preventing position:fixed jump)", () => {
     const fsRoot = new MockElement("div");
     const { body } = installMockDom(fsRoot);
 
-    pointFx(null, null, "B", "Knee on belly", 2);
+    pointFx(fsRoot as unknown as Element, null, "B", "Knee on belly", 2);
     expect(body.children.length).toBe(0);
+    // fsRoot must NOT receive a transform shake while it is document.fullscreenElement
+    expect(fsRoot.lastKeyframes).toBeNull();
     expect(fsRoot.children.some((el) => el.dataset.notificationStyle === "comic-slam" && el.dataset.actionLabel === "Knee on belly!")).toBe(true);
 
-    pointFx(null, null, "A", "Guard pass", 3);
+    pointFx(fsRoot as unknown as Element, null, "A", "Guard pass", 3);
     expect(fsRoot.children.filter((el) => el.dataset.notificationStyle === "comic-slam").length).toBe(1);
     expect(fsRoot.children[0]?.dataset.actionLabel).toBe("Guard pass!");
   });

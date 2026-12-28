@@ -24,9 +24,10 @@ describe("LiveScoreboard fullscreen referee panel & timer invariants", () => {
     expect(SOURCE).toContain("onClick={() => openEndMatchModal(o.code)}");
   });
 
-  it("uses the enlarged, prominent timer box and proportional digits", () => {
+  it("removes the redundant Timer heading and uses the bigger prominent counter", () => {
+    expect(SOURCE).not.toMatch(/<h1[^>]*>\s*Timer\s*<\/h1>/);
     expect(SOURCE).toContain('role="timer"');
-    expect(SOURCE).toContain("text-[clamp(5.75rem,14vh,9.5rem)]");
+    expect(SOURCE).toContain("text-[clamp(6.75rem,17.5vh,11.5rem)]");
     expect(SOURCE).toContain("shadow-[6px_6px_0_0_#000]");
   });
 });
