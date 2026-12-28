@@ -8,10 +8,7 @@ const GOLD = "#fbbf24";
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export type ScoringNotificationTier = "major-3pt" | "standard-2pt";
-
 export type ScoringNotificationSpec = {
-  tier: ScoringNotificationTier;
   headline: string;
   subline: string;
   side: "A" | "B";
@@ -19,11 +16,8 @@ export type ScoringNotificationSpec = {
 };
 
 /**
- * Maps every scoring action to its exact visual notification tier:
- * - 3+ point actions (Guard Pass, Back Take/Control, Mount +4, etc.) keep the EXACT original
- *   full-impact comic slam treatment (`major-3pt`).
- * - 2-point actions (Takedown, Sweep, Knee on Belly, etc.) receive their own distinct, crisp
- *   comic callout (`standard-2pt`) displaying the exact action name, corner, and +2 pts.
+ * Maps every scoring action (+2 and +3 alike) to its full-screen comic slam spec,
+ * clearly showing the exact action name, corner (RED/BLUE), and points awarded.
  */
 export function buildScoringNotificationSpec(
   side: "A" | "B",
@@ -34,7 +28,6 @@ export function buildScoringNotificationSpec(
   const sideLabel = side === "A" ? "RED" : "BLUE";
   const ptsUnit = points === 1 ? "PT" : "PTS";
   return {
-    tier: points >= 3 ? "major-3pt" : "standard-2pt",
     headline: `${cleanLabel}!`,
     subline: `${sideLabel} +${points} ${ptsUnit}`,
     side,
@@ -165,12 +158,12 @@ function replaceActiveSlam(el: HTMLDivElement) {
   activeSlamEl = el;
 }
 
-/** Original high-impact comic slam (preserved untouched for Fight!, Time!, Winner, and 3+ point actions). */
+/** Full-screen high-impact comic slam used for every scoring action (+2 and +3), Fight!, Time!, and draws. */
 function slam(text: string, color: string, hold = 650, subtext?: string) {
   const el = overlay(
     `inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;`
   );
-  el.dataset.notificationTier = "major-3pt";
+  el.dataset.notificationStyle = "comic-slam";
   el.dataset.actionLabel = text;
   replaceActiveSlam(el);
 
@@ -197,51 +190,6 @@ function slam(text: string, color: string, hold = 650, subtext?: string) {
         { transform: "scale(1.4) rotate(-4deg)", opacity: 0 },
       ];
   el.animate(frames, { duration: hold + 350, easing: "ease-out" }).onfinish = () => {
-    if (activeSlamEl === el) activeSlamEl = null;
-    el.remove();
-  };
-}
-
-/**
- * Distinct comic pop-in callout for 2-point scoring actions (Takedown, Sweep, Knee on Belly, Mount, etc.):
- * Clearly announces the exact action name, corner, and +2 points without obscuring the score totals
- * and visually distinct from the larger full-screen 3-point comic slam.
- */
-function twoPointCallout(headline: string, subline: string, color: string, side: "A" | "B", hold = 900) {
-  const tilt = side === "A" ? -2.5 : 2.5;
-  const startX = side === "A" ? "-22px" : "22px";
-  const el = overlay(
-    `inset:0;display:flex;align-items:flex-start;justify-content:center;padding:15vh 16px 0;text-align:center;`
-  );
-  el.dataset.notificationTier = "standard-2pt";
-  el.dataset.actionLabel = headline;
-  replaceActiveSlam(el);
-
-  const card = document.createElement("div");
-  card.style.cssText = `max-width:92vw;border:4px solid #000;background:#fff;padding:12px 28px;box-shadow:8px 8px 0 ${color};border-radius:10px;`;
-
-  const title = document.createElement("div");
-  title.className = "text-display";
-  title.style.cssText = `font-weight:700;font-size:clamp(34px,6.5vw,76px);line-height:1;text-transform:uppercase;color:${color};-webkit-text-stroke:1.5px #000;text-shadow:3px 3px 0 #000;letter-spacing:0.03em;`;
-  title.textContent = headline;
-
-  const pill = document.createElement("div");
-  pill.className = "text-display";
-  pill.style.cssText = `display:inline-block;margin-top:8px;padding:3px 14px;border:2px solid #000;background:${color};color:#fff;font-weight:700;font-size:clamp(14px,2.2vw,22px);letter-spacing:0.18em;text-transform:uppercase;`;
-  pill.textContent = subline;
-
-  card.append(title, pill);
-  el.append(card);
-
-  const frames: Keyframe[] = calm()
-    ? [{ opacity: 1 }, { opacity: 1 }]
-    : [
-        { transform: `translate(${startX}, -20px) scale(0.72) rotate(${tilt * 2}deg)`, opacity: 0 },
-        { transform: `translate(0, 0) scale(1.04) rotate(${tilt}deg)`, opacity: 1, offset: 0.18 },
-        { transform: `translate(0, 0) scale(1) rotate(${tilt}deg)`, opacity: 1, offset: 0.82 },
-        { transform: `translate(0, -14px) scale(0.95) rotate(${tilt}deg)`, opacity: 0 },
-      ];
-  card.animate(frames, { duration: hold + 350, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }).onfinish = () => {
     if (activeSlamEl === el) activeSlamEl = null;
     el.remove();
   };
@@ -306,8 +254,7 @@ export function pointFx(root: Element | null, panel: Element | null, side: "A" |
   const spec = buildScoringNotificationSpec(side, label, points);
   const color = CORNER_COLORS[side];
 
-  // Preserve original 3-point vs 2-point haptic, audio, shake, and burst distinction
-  buzz(spec.tier === "major-3pt" ? [60, 40, 60, 40, 140] : [50, 40, 90]);
+  buzz(points >= 3 ? [60, 40, 60, 40, 140] : [50, 40, 90]);
   tone(150, 0.25, "sine", 0.7, 0, 40);
   for (let i = 0; i < Math.min(points, 5); i++) tone(440 * (1 + i * 0.26), 0.16, "square", 0.12, 0.08 * i + 0.05);
   shake(root, points * 4);
@@ -329,13 +276,8 @@ export function pointFx(root: Element | null, panel: Element | null, side: "A" |
     }
   }
 
-  if (spec.tier === "major-3pt") {
-    // EXACT original full-impact 3-point comic slam preserved untouched (Guard Pass, Back Control/Take, etc.)
-    slam(spec.headline, color, 450, spec.subline);
-  } else {
-    // Distinct 2-point comic callout showing exact action name, corner, and +2 points (Takedown, Sweep, Knee on Belly, Mount)
-    twoPointCallout(spec.headline, spec.subline, color, side, 950);
-  }
+  // Every scoring action (+2 and +3 alike) pops right across the center of the screen with the exact same comic slam
+  slam(spec.headline, color, 450, spec.subline);
 }
 
 export function penaltyFx(root: Element | null, value: number) {

@@ -3,83 +3,121 @@
 import { useEffect, useRef } from "react";
 import type { Side } from "./scoreboard-types";
 
-type BalloonColor = {
-  highlight: string;
-  body: string;
-  shade: string;
-  stringColor: string;
+type BubbleColor = {
+  center: string;
+  mid: string;
+  rim: string;
+  glow: string;
+  stroke: string;
 };
 
-type Balloon = {
+type Bubble = {
   x: number;
   y: number;
   vx: number;
   vy: number;
   radius: number;
-  color: BalloonColor;
+  color: BubbleColor;
   buoyancy: number;
   wobbleAmp: number;
   wobbleFreq: number;
   wobblePhase: number;
   age: number;
-  rotation: number;
-  stringLen: number;
   opacity: number;
 };
 
-const RED_PALETTE: BalloonColor[] = [
-  { highlight: "#fecaca", body: "#dc2626", shade: "#7f1d1d", stringColor: "rgba(254,202,202,0.75)" },
-  { highlight: "#fda4af", body: "#e11d48", shade: "#881337", stringColor: "rgba(253,164,175,0.75)" },
-  { highlight: "#fca5a5", body: "#ef4444", shade: "#991b1b", stringColor: "rgba(252,165,165,0.75)" },
-  { highlight: "#ffedd5", body: "#c8102e", shade: "#640615", stringColor: "rgba(255,228,230,0.8)" },
-  { highlight: "#fda4af", body: "#f43f5e", shade: "#9f1239", stringColor: "rgba(254,205,211,0.75)" },
-  { highlight: "#ffffff", body: "#fb7185", shade: "#be123c", stringColor: "rgba(255,241,242,0.8)" },
+/** Glossy translucent red bubbles matching the celebratory soap/glass bubble aesthetic. */
+const RED_PALETTE: BubbleColor[] = [
+  {
+    center: "rgba(255, 228, 224, 0.34)",
+    mid: "rgba(239, 68, 68, 0.56)",
+    rim: "rgba(185, 28, 28, 0.92)",
+    glow: "rgba(239, 68, 68, 0.38)",
+    stroke: "rgba(254, 202, 202, 0.72)",
+  },
+  {
+    center: "rgba(255, 236, 238, 0.30)",
+    mid: "rgba(225, 29, 72, 0.52)",
+    rim: "rgba(159, 18, 57, 0.90)",
+    glow: "rgba(244, 63, 94, 0.36)",
+    stroke: "rgba(253, 164, 175, 0.72)",
+  },
+  {
+    center: "rgba(255, 240, 236, 0.36)",
+    mid: "rgba(200, 16, 46, 0.58)",
+    rim: "rgba(127, 29, 29, 0.92)",
+    glow: "rgba(220, 38, 38, 0.42)",
+    stroke: "rgba(254, 205, 211, 0.75)",
+  },
+  {
+    center: "rgba(255, 244, 244, 0.28)",
+    mid: "rgba(251, 113, 133, 0.46)",
+    rim: "rgba(225, 29, 72, 0.85)",
+    glow: "rgba(251, 113, 133, 0.34)",
+    stroke: "rgba(255, 228, 230, 0.78)",
+  },
 ];
 
-const BLUE_PALETTE: BalloonColor[] = [
-  { highlight: "#bfdbfe", body: "#2563eb", shade: "#1e3a8a", stringColor: "rgba(191,219,254,0.75)" },
-  { highlight: "#93c5fd", body: "#1d4ed8", shade: "#172554", stringColor: "rgba(147,197,253,0.75)" },
-  { highlight: "#dbeafe", body: "#3b82f6", shade: "#1e40af", stringColor: "rgba(219,234,254,0.8)" },
-  { highlight: "#bae6fd", body: "#0284c7", shade: "#0c4a6e", stringColor: "rgba(186,230,253,0.75)" },
-  { highlight: "#e0f2fe", body: "#60a5fa", shade: "#1d4ed8", stringColor: "rgba(224,242,254,0.8)" },
-  { highlight: "#c7d2fe", body: "#4f46e5", shade: "#312e81", stringColor: "rgba(199,210,254,0.75)" },
+/** Glossy translucent blue bubbles matching the celebratory soap/glass bubble aesthetic. */
+const BLUE_PALETTE: BubbleColor[] = [
+  {
+    center: "rgba(224, 242, 254, 0.34)",
+    mid: "rgba(59, 130, 246, 0.56)",
+    rim: "rgba(29, 78, 216, 0.92)",
+    glow: "rgba(59, 130, 246, 0.40)",
+    stroke: "rgba(191, 219, 254, 0.76)",
+  },
+  {
+    center: "rgba(219, 234, 254, 0.30)",
+    mid: "rgba(37, 99, 235, 0.54)",
+    rim: "rgba(30, 58, 138, 0.92)",
+    glow: "rgba(37, 99, 235, 0.38)",
+    stroke: "rgba(147, 197, 253, 0.74)",
+  },
+  {
+    center: "rgba(224, 247, 255, 0.36)",
+    mid: "rgba(14, 165, 233, 0.52)",
+    rim: "rgba(3, 105, 161, 0.88)",
+    glow: "rgba(56, 189, 248, 0.36)",
+    stroke: "rgba(186, 230, 253, 0.78)",
+  },
+  {
+    center: "rgba(239, 246, 255, 0.28)",
+    mid: "rgba(96, 165, 250, 0.48)",
+    rim: "rgba(37, 99, 235, 0.86)",
+    glow: "rgba(96, 165, 250, 0.34)",
+    stroke: "rgba(219, 234, 254, 0.80)",
+  },
 ];
 
-const ACCENT_WHITE: BalloonColor = {
-  highlight: "#ffffff",
-  body: "#f8fafc",
-  shade: "#cbd5e1",
-  stringColor: "rgba(255,255,255,0.75)",
+const ACCENT_PEARL: BubbleColor = {
+  center: "rgba(255, 255, 255, 0.26)",
+  mid: "rgba(255, 255, 255, 0.38)",
+  rim: "rgba(241, 245, 249, 0.82)",
+  glow: "rgba(255, 255, 255, 0.28)",
+  stroke: "rgba(255, 255, 255, 0.85)",
 };
 
-const ACCENT_GOLD: BalloonColor = {
-  highlight: "#fef9c3",
-  body: "#fbbf24",
-  shade: "#b45309",
-  stringColor: "rgba(254,240,138,0.85)",
-};
+const MAX_BUBBLES = 270;
 
-const MAX_BALLOONS = 270;
-
-function pickColor(winner: Side): BalloonColor {
-  const roll = Math.random();
-  if (roll < 0.82) {
+function pickColor(winner: Side): BubbleColor {
+  if (Math.random() < 0.88) {
     const primary = winner === "A" ? RED_PALETTE : BLUE_PALETTE;
     return primary[Math.floor(Math.random() * primary.length)]!;
   }
-  return roll < 0.92 ? ACCENT_WHITE : ACCENT_GOLD;
+  return ACCENT_PEARL;
 }
 
 function pickRadius(viewportMin: number): number {
   const scale = Math.max(0.68, Math.min(1.18, viewportMin / 820));
   const tier = Math.random();
-  if (tier < 0.28) return (16 + Math.random() * 10) * scale; // fast small balloons
-  if (tier < 0.8) return (26 + Math.random() * 16) * scale; // medium hero balloons
-  return (42 + Math.random() * 16) * scale; // large dramatic foreground balloons
+  if (tier < 0.3) return (12 + Math.random() * 12) * scale; // fast sparkle bubbles
+  if (tier < 0.78) return (24 + Math.random() * 18) * scale; // medium glossy bubbles
+  return (42 + Math.random() * 20) * scale; // large hero glossy bubbles
 }
 
-/** Spawns a cannon-fired balloon from either the left or right screen edge with explosive velocity. */
-function spawnCannonBalloon(
+/** Spawns a cannon-fired bubble from either the left or right screen edge with explosive velocity. */
+function spawnCannonBubble(
   side: "left" | "right",
   winner: Side,
   width: number,
@@ -87,12 +125,12 @@ function spawnCannonBalloon(
   yMinRatio: number,
   yMaxRatio: number,
   power: number
-): Balloon {
+): Bubble {
   const dir = side === "left" ? 1 : -1;
   const radius = pickRadius(Math.min(width, height));
   const yRatio = yMinRatio + Math.random() * (yMaxRatio - yMinRatio);
 
-  // Horizontal speed scales with screen width so balloons blast across mobile, laptop, and 4K TV equally fast
+  // Horizontal speed scales with screen width so bubbles gush across mobile, laptop, and 4K TV equally fast
   const baseVx = Math.max(15, width * (0.017 + Math.random() * 0.024)) * power;
   const baseVy = -(Math.max(11, height * (0.016 + Math.random() * 0.032)) * power);
 
@@ -108,70 +146,63 @@ function spawnCannonBalloon(
     wobbleFreq: 1.8 + Math.random() * 2.1,
     wobblePhase: Math.random() * Math.PI * 2,
     age: 0,
-    rotation: dir * (0.28 + Math.random() * 0.35),
-    stringLen: radius * (1.35 + Math.random() * 0.75),
-    opacity: 0.92 + Math.random() * 0.08,
+    opacity: 0.84 + Math.random() * 0.16,
   };
 }
 
-function drawBalloon(ctx: CanvasRenderingContext2D, b: Balloon) {
-  const rx = b.radius * 0.84;
-  const ry = b.radius * 1.06;
+/** Draws a glossy, translucent 3D sphere bubble with soft aura glow and crisp glass reflections. */
+function drawBubble(ctx: CanvasRenderingContext2D, b: Bubble) {
+  const r = b.radius;
 
   ctx.save();
   ctx.globalAlpha = b.opacity;
   ctx.translate(b.x, b.y);
-  ctx.rotate(b.rotation);
 
-  // Fluttering string tail trailing below the tied knot
-  const sway = Math.sin(b.age * 7 + b.wobblePhase) * (b.radius * 0.24);
+  // Soft outer radial glow halo
+  const halo = ctx.createRadialGradient(0, 0, r * 0.82, 0, 0, r * 1.24);
+  halo.addColorStop(0, b.color.glow);
+  halo.addColorStop(1, "rgba(0,0,0,0)");
   ctx.beginPath();
-  ctx.moveTo(0, ry + 3);
-  ctx.bezierCurveTo(sway, ry + b.stringLen * 0.38, -sway * 0.9, ry + b.stringLen * 0.72, sway * 0.55, ry + b.stringLen);
-  ctx.strokeStyle = b.color.stringColor;
-  ctx.lineWidth = Math.max(1.2, b.radius * 0.055);
+  ctx.arc(0, 0, r * 1.24, 0, Math.PI * 2);
+  ctx.fillStyle = halo;
+  ctx.fill();
+
+  // Translucent glossy bubble sphere body
+  const sphere = ctx.createRadialGradient(-r * 0.28, -r * 0.28, r * 0.06, 0, 0, r);
+  sphere.addColorStop(0, b.color.center);
+  sphere.addColorStop(0.55, b.color.mid);
+  sphere.addColorStop(0.92, b.color.rim);
+  sphere.addColorStop(1, b.color.stroke);
+
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = sphere;
+  ctx.fill();
+
+  // Crisp glossy rim outline
+  ctx.strokeStyle = b.color.stroke;
+  ctx.lineWidth = Math.max(1, r * 0.045);
   ctx.stroke();
 
-  // Tied balloon knot at neck
-  const knotW = Math.max(3, b.radius * 0.17);
-  const knotH = Math.max(4, b.radius * 0.16);
+  // Upper-left curved glass specular highlight
   ctx.beginPath();
-  ctx.moveTo(0, ry - 1);
-  ctx.lineTo(-knotW, ry + knotH);
-  ctx.lineTo(knotW, ry + knotH);
-  ctx.closePath();
-  ctx.fillStyle = b.color.shade;
+  ctx.ellipse(-r * 0.34, -r * 0.34, r * 0.26, r * 0.14, -0.78, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
   ctx.fill();
 
-  // Glossy 3D oval balloon body (classic tapered latex balloon silhouette)
-  const grad = ctx.createRadialGradient(-rx * 0.34, -ry * 0.34, b.radius * 0.08, 0, 0, ry * 1.12);
-  grad.addColorStop(0, b.color.highlight);
-  grad.addColorStop(0.32, b.color.body);
-  grad.addColorStop(1, b.color.shade);
-
+  // Secondary pinpoint light catch
   ctx.beginPath();
-  ctx.moveTo(0, -ry);
-  ctx.bezierCurveTo(rx * 1.08, -ry, rx * 1.06, ry * 0.25, 0, ry);
-  ctx.bezierCurveTo(-rx * 1.06, ry * 0.25, -rx * 1.08, -ry, 0, -ry);
-  ctx.closePath();
-  ctx.fillStyle = grad;
+  ctx.arc(-r * 0.12, -r * 0.56, Math.max(1.5, r * 0.075), 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
   ctx.fill();
 
-  // Subtle dark rim for crisp contrast against bright stage glow
-  ctx.strokeStyle = "rgba(0,0,0,0.18)";
-  ctx.lineWidth = 1;
+  // Soft bottom-right reflected inner rim light
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.84, 0.28, 1.28);
+  ctx.strokeStyle = "rgba(255,255,255,0.34)";
+  ctx.lineWidth = Math.max(1.2, r * 0.06);
+  ctx.lineCap = "round";
   ctx.stroke();
-
-  // Curved white glossy specular reflection
-  ctx.beginPath();
-  ctx.ellipse(-rx * 0.34, -ry * 0.32, rx * 0.22, ry * 0.34, -0.35, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255,255,255,0.44)";
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(-rx * 0.42, -ry * 0.52, Math.max(1.8, rx * 0.09), 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255,255,255,0.82)";
-  ctx.fill();
 
   ctx.restore();
 }
@@ -202,42 +233,41 @@ export function WinnerBalloonCannon({ winner }: { winner: Side }) {
     resize();
     window.addEventListener("resize", resize);
 
-    // Reduced-motion fallback: festive static frame of glossy balloons framing both sides & sky
+    // Reduced-motion fallback: festive static frame of glossy bubbles framing both sides
     if (reducedMotion) {
-      const staticBalloons: Balloon[] = [];
+      const staticBubbles: Bubble[] = [];
       for (let i = 0; i < 84; i++) {
         const left = i % 2 === 0;
-        const b = spawnCannonBalloon(left ? "left" : "right", winner, width, height, 0.08, 0.94, 1);
+        const b = spawnCannonBubble(left ? "left" : "right", winner, width, height, 0.08, 0.94, 1);
         b.x = left ? width * (0.04 + Math.random() * 0.34) : width * (0.62 + Math.random() * 0.34);
         b.y = height * (0.06 + Math.random() * 0.88);
-        b.rotation = (Math.random() - 0.5) * 0.22;
-        staticBalloons.push(b);
+        staticBubbles.push(b);
       }
       ctx.clearRect(0, 0, width, height);
-      staticBalloons.sort((a, b) => a.radius - b.radius);
-      for (const b of staticBalloons) drawBalloon(ctx, b);
+      staticBubbles.sort((a, b) => a.radius - b.radius);
+      for (const b of staticBubbles) drawBubble(ctx, b);
       return () => window.removeEventListener("resize", resize);
     }
 
-    const balloons: Balloon[] = [];
+    const bubbles: Bubble[] = [];
 
     const fireVolley = (countPerSide: number, yMin: number, yMax: number, power: number) => {
       for (let i = 0; i < countPerSide; i++) {
-        balloons.push(spawnCannonBalloon("left", winner, width, height, yMin, yMax, power));
-        balloons.push(spawnCannonBalloon("right", winner, width, height, yMin, yMax, power));
+        bubbles.push(spawnCannonBubble("left", winner, width, height, yMin, yMax, power));
+        bubbles.push(spawnCannonBubble("right", winner, width, height, yMin, yMax, power));
       }
-      if (balloons.length > MAX_BALLOONS) {
-        balloons.splice(0, balloons.length - MAX_BALLOONS);
+      if (bubbles.length > MAX_BUBBLES) {
+        bubbles.splice(0, bubbles.length - MAX_BUBBLES);
       }
     };
 
-    // VOLLEY 1 (T = 0ms): MASSIVE twin bottom-flank cannon blast (136 balloons!)
+    // VOLLEY 1 (T = 0ms): MASSIVE twin bottom-flank cannon blast (136 bubbles!)
     fireVolley(68, 0.64, 0.99, 1.18);
 
-    // VOLLEY 2 (T = 170ms): Twin mid-side cannon blast (92 more balloons!)
+    // VOLLEY 2 (T = 170ms): Twin mid-side cannon blast (92 more bubbles!)
     const volley2Id = window.setTimeout(() => fireVolley(46, 0.3, 0.72, 1.08), 170);
 
-    // VOLLEY 3 (T = 380ms): Twin upper-flank fill blast (60 more balloons!)
+    // VOLLEY 3 (T = 380ms): Twin upper-flank fill blast (60 more bubbles!)
     const volley3Id = window.setTimeout(() => fireVolley(30, 0.14, 0.48, 0.95), 380);
 
     let rafId = 0;
@@ -254,14 +284,14 @@ export function WinnerBalloonCannon({ winner }: { winner: Side }) {
       streamAccum += dtMs;
       if (streamAccum >= 135) {
         streamAccum = 0;
-        const perSide = balloons.length < 185 ? 4 : 2;
+        const perSide = bubbles.length < 185 ? 4 : 2;
         fireVolley(perSide, 0.42, 0.96, 0.92);
       }
 
       ctx.clearRect(0, 0, width, height);
 
-      for (let i = balloons.length - 1; i >= 0; i--) {
-        const b = balloons[i]!;
+      for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i]!;
         b.age += dtSec;
 
         // Strong aerodynamic drag transitions the high-speed cannon jet into lively buoyant float
@@ -278,17 +308,13 @@ export function WinnerBalloonCannon({ winner }: { winner: Side }) {
         b.x += (b.vx + swayVx) * step;
         b.y += b.vy * step;
 
-        // Tilt follows horizontal jet velocity smoothly, settling into gentle upright sway
-        const targetRot = Math.max(-0.52, Math.min(0.52, (b.vx + swayVx * 2) * 0.032));
-        b.rotation += (targetRot - b.rotation) * Math.min(1, 0.14 * step);
-
         // Remove once fully floated off the top or far outside horizontal bounds
-        if (b.y < -b.radius * 3.4 || b.x < -width * 0.35 || b.x > width * 1.35) {
-          balloons.splice(i, 1);
+        if (b.y < -b.radius * 2.2 || b.x < -width * 0.35 || b.x > width * 1.35) {
+          bubbles.splice(i, 1);
           continue;
         }
 
-        drawBalloon(ctx, b);
+        drawBubble(ctx, b);
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -308,7 +334,7 @@ export function WinnerBalloonCannon({ winner }: { winner: Side }) {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      data-testid="winner-balloon-cannon"
+      data-testid="winner-bubble-cannon"
       className="pointer-events-none absolute inset-0 z-10 h-full w-full"
     />
   );
