@@ -108,13 +108,13 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
           role="img"
           aria-label="WINNER"
           viewBox="0 0 920 225"
-          className="w-full max-w-[min(92vw,1060px)] overflow-visible drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
+          className="w-full max-w-[min(92vw,1060px)] overflow-visible drop-shadow-[0_0_22px_rgba(245,158,11,0.55)]"
         >
           <defs>
             <linearGradient id={fillGradId} x1="0" y1="0" x2="0" y2="1">
               {isRed ? (
                 <>
-                  <stop offset="0%" stopColor="#fb7185" />
+                  <stop offset="0%" stopColor="#f87171" />
                   <stop offset="48%" stopColor="#dc2626" />
                   <stop offset="100%" stopColor="#991b1b" />
                 </>
@@ -122,22 +122,25 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
                 <>
                   <stop offset="0%" stopColor="#60a5fa" />
                   <stop offset="48%" stopColor="#2563eb" />
-                  <stop offset="100%" stopColor="#1d4ed8" />
+                  <stop offset="100%" stopColor="#1e40af" />
                 </>
               )}
             </linearGradient>
-            <linearGradient id={borderGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#fff480" />
-              <stop offset="50%" stopColor="#ffd014" />
-              <stop offset="100%" stopColor="#f59e0b" />
+            {/* Rich 5-stop metallic championship gold gradient */}
+            <linearGradient id={borderGradId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fde047" />
+              <stop offset="28%" stopColor="#d97706" />
+              <stop offset="52%" stopColor="#fef08a" />
+              <stop offset="76%" stopColor="#ca8a04" />
+              <stop offset="100%" stopColor="#92400e" />
             </linearGradient>
           </defs>
 
           <g transform="skewX(-7)">
             {/* Deep 3D Comic Black Extrusion Layer */}
             <text
-              x="490"
-              y="187"
+              x="491"
+              y="188"
               textAnchor="middle"
               className="text-display"
               fontSize="196"
@@ -145,14 +148,14 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
               letterSpacing="6"
               fill="#07090f"
               stroke="#07090f"
-              strokeWidth="30"
+              strokeWidth="36"
               strokeLinejoin="round"
               paintOrder="stroke fill"
             >
               WINNER
             </text>
 
-            {/* Primary Corner-Colored (Blue / Red) Text with Bright Golden Border */}
+            {/* Primary Corner-Colored (Blue / Red) Text with Rich Metallic Gold Border */}
             <text
               x="481"
               y="174"
@@ -163,7 +166,7 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
               letterSpacing="6"
               fill={`url(#${fillGradId})`}
               stroke={`url(#${borderGradId})`}
-              strokeWidth="20"
+              strokeWidth="28"
               strokeLinejoin="round"
               paintOrder="stroke fill"
             >
