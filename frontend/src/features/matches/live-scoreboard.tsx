@@ -68,15 +68,6 @@ const CORNER = {
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
 const total = (n: number) => (n < 0 ? `−${Math.abs(n)}` : String(n));
 
-function formatWinnerMethod(method: string): string {
-  const clean = method.trim();
-  if (!clean) return "OFFICIAL RESULT";
-  const upper = clean.toUpperCase();
-  if (upper === "POINTS" || upper === "BY POINTS") return "BY POINTS";
-  if (upper === "SUBMISSION" || upper === "BY SUBMISSION") return "SUBMISSION";
-  return upper;
-}
-
 type Pending = { key: string; side: Side; value: number; label: string };
 
 type EndMatchFlow = {
@@ -1286,40 +1277,31 @@ export function LiveScoreboard(props: ScoreboardProps) {
           {/* Explosive two-sided glossy Bubble Cannon canvas filling the screen from BOTH left and right edges */}
           <WinnerBalloonCannon winner={winner} />
 
-          {/* Clean Smash Pop-Up Winner Centerpiece — Crown, BIG WINNER, Fighter Name, Method (No buttons!) */}
+          {/* Huge Smash Pop-Up Winner Centerpiece — Crown, MASSIVE WINNER, Fighter Name only */}
           <div
             className={cn(
-              "winner-slam-card relative z-30 flex w-full max-w-2xl flex-col items-center rounded-2xl border-[5px] border-black bg-white px-8 py-10 text-center sm:px-14 sm:py-12",
+              "winner-slam-card relative z-30 flex w-full max-w-4xl flex-col items-center rounded-3xl border-[6px] border-black bg-white px-10 py-14 text-center sm:px-20 sm:py-16",
               winner === "A"
-                ? "shadow-[0_0_90px_rgba(220,38,38,0.7),14px_14px_0_0_#c8102e]"
-                : "shadow-[0_0_90px_rgba(37,99,235,0.7),14px_14px_0_0_#1d4ed8]"
+                ? "shadow-[0_0_110px_rgba(220,38,38,0.75),16px_16px_0_0_#c8102e]"
+                : "shadow-[0_0_110px_rgba(37,99,235,0.75),16px_16px_0_0_#1d4ed8]"
             )}
           >
-            <div className="winner-crown-badge mb-4 flex size-22 items-center justify-center rounded-full border-[4px] border-black bg-amber-400 text-black shadow-[5px_5px_0_0_#000]">
-              <Crown className="size-12 stroke-[2.3]" aria-hidden="true" />
+            <div className="winner-crown-badge mb-6 flex size-28 items-center justify-center rounded-full border-[5px] border-black bg-amber-400 text-black shadow-[6px_6px_0_0_#000] sm:size-32">
+              <Crown className="size-16 stroke-[2.3] sm:size-20" aria-hidden="true" />
             </div>
 
             <p
               className={cn(
-                "winner-slam-title text-display text-6xl font-black uppercase leading-none tracking-[0.1em] sm:text-8xl",
+                "winner-slam-title text-display text-[clamp(4.75rem,13vw,10.5rem)] font-black uppercase leading-none tracking-[0.08em]",
                 winner === "A" ? "text-brand-red" : "text-blue-700"
               )}
             >
               WINNER
             </p>
 
-            <h2 className="text-display mt-5 text-4xl font-bold uppercase leading-tight tracking-wide text-black sm:text-6xl">
+            <h2 className="text-display mt-6 text-[clamp(3rem,7.2vw,6.25rem)] font-bold uppercase leading-tight tracking-wide text-black">
               {displayName(winner)}
             </h2>
-
-            <span
-              className={cn(
-                "winner-method-pop text-display mt-6 inline-block rounded-lg border-[3px] border-black px-6 py-2 text-lg font-bold uppercase tracking-[0.22em] text-white shadow-[5px_5px_0_0_#000] sm:text-2xl",
-                winner === "A" ? "bg-brand-red" : "bg-blue-700"
-              )}
-            >
-              {formatWinnerMethod(snapshot.resultMethod)}
-            </span>
           </div>
         </div>
       )}

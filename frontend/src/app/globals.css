@@ -780,21 +780,6 @@
     }
   }
 
-  @keyframes winner-badge-pop {
-    0% {
-      transform: scale(0.5);
-      opacity: 0;
-    }
-    70% {
-      transform: scale(1.08);
-      opacity: 1;
-    }
-    100% {
-      transform: scale(1);
-      opacity: 1;
-    }
-  }
-
   .winner-crown-badge {
     animation: winner-crown-bob 2.2s ease-in-out infinite;
   }
@@ -804,19 +789,14 @@
     will-change: transform, opacity;
   }
 
-  .winner-method-pop {
-    animation: winner-badge-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
-  }
-
   .winner-slam-title {
-    -webkit-text-stroke: 2.5px #000;
-    text-shadow: 6px 6px 0 #000;
+    -webkit-text-stroke: 3.5px #000;
+    text-shadow: 9px 9px 0 #000;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .winner-crown-badge,
-    .winner-slam-card,
-    .winner-method-pop {
+    .winner-slam-card {
       animation: none;
     }
   }
