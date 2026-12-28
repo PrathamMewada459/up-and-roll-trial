@@ -129,28 +129,27 @@ export function clockFx(started: boolean) {
   }
 }
 
-export function pointFx(root: Element | null, panel: Element | null, side: "A" | "B", label: string, points: number) {
-  buzz(points > 2 ? [60, 40, 60, 40, 140] : [50, 40, 90]);
+export function pointFx(root: Element | null, panel: Element | null, side: "A" | "B", _label: string, points: number) {
+  buzz([50, 40, 90]);
   tone(150, 0.25, "sine", 0.7, 0, 40);
   for (let i = 0; i < Math.min(points, 5); i++) tone(440 * (1 + i * 0.26), 0.16, "square", 0.12, 0.08 * i + 0.05);
-  shake(root, points * 4);
+  shake(root, 10);
   if (panel) {
     const box = panel.getBoundingClientRect();
     burst(
       box.left + box.width / 2,
       Math.max(80, Math.min(box.top + box.height / 2, innerHeight - 80)),
       [CORNER_COLORS[side], "#000", GOLD, "#fff"],
-      points * 14,
-      90 + points * 30
+      32,
+      150
     );
     if (!calm()) {
       panel.animate(
-        [{ transform: "scale(1)", filter: "brightness(2)" }, { transform: "scale(1.05)", offset: 0.3 }, { transform: "scale(1)", filter: "brightness(1)" }],
-        { duration: 420 }
+        [{ transform: "scale(1)", filter: "brightness(1.8)" }, { transform: "scale(1.04)", offset: 0.3 }, { transform: "scale(1)", filter: "brightness(1)" }],
+        { duration: 380 }
       );
     }
   }
-  if (points > 2) slam(`${label}!`, CORNER_COLORS[side], 450);
 }
 
 export function penaltyFx(root: Element | null, value: number) {

@@ -2,9 +2,23 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Crown, Maximize2, Minimize2, Pause, Play, RotateCcw, Square, Undo2, Volume2, VolumeX } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Crown,
+  Flag,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  RotateCcw,
+  Square,
+  Undo2,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import {
   finishMatchAction,
@@ -25,8 +39,8 @@ import * as fx from "./scoreboard-effects";
 import type { ScoreboardProps, ScoreboardResult, ScoreboardSnapshot, Side } from "./scoreboard-types";
 
 const SUBMISSION_ARM_TIMEOUT_MS = 4000;
-const SCORE_TOAST_DURATION_MS = 2600;
-const MAX_SCORE_TOASTS = 3;
+const SCORE_TOAST_DURATION_MS = 2800;
+const MAX_SCORE_TOASTS = 2;
 
 /** Primary Red & Blue competitor colors preserved; scoring action buttons use toned-down accents. */
 const CORNER = {
@@ -34,7 +48,7 @@ const CORNER = {
     title: "Red",
     panel: "bg-brand-red",
     text: "text-brand-red",
-    toastBg: "border-black bg-brand-red text-white shadow-[4px_4px_0_0_#000]",
+    toastBg: "border-black bg-brand-red text-white shadow-[6px_6px_0_0_#000]",
     actionBtn:
       "border-rose-800/55 bg-[#faf8f5] text-neutral-900 hover:border-rose-800 hover:bg-rose-50",
     actionPts: "text-rose-800",
@@ -45,7 +59,7 @@ const CORNER = {
     title: "Blue",
     panel: "bg-blue-700",
     text: "text-blue-700",
-    toastBg: "border-black bg-blue-700 text-white shadow-[4px_4px_0_0_#000]",
+    toastBg: "border-black bg-blue-700 text-white shadow-[6px_6px_0_0_#000]",
     actionBtn:
       "border-blue-800/55 bg-[#faf8f5] text-neutral-900 hover:border-blue-800 hover:bg-blue-50",
     actionPts: "text-blue-800",
@@ -62,30 +76,45 @@ type BubbleSpec = {
   midX: number;
   midY: number;
   endX: number;
+  endY: number;
   durationSec: number;
   delaySec: number;
 };
 
-/** 64 energetic glossy bubbles & particles gushing from BOTH left and right ends across the surrounding screen. */
-const WINNER_BUBBLES: BubbleSpec[] = Array.from({ length: 64 }, (_, idx) => {
+/** 110 multi-size glossy bubbles & bright particles gushing continuously from BOTH ends across the whole viewport. */
+const WINNER_BUBBLES: BubbleSpec[] = Array.from({ length: 110 }, (_, idx) => {
   const side: "left" | "right" = idx % 2 === 0 ? "left" : "right";
-  const seq = Math.floor(idx / 2); // 0..31 per side
-  const sizePx = 14 + ((idx * 23) % 76); // rich mix of 14px particles to 89px glossy bubbles
-  const startY = 38 + ((seq * 17) % 64); // gushes from mid-lower to bottom flanks (38vh..101vh)
-  const midX = 8 + ((seq * 13) % 34); // sweeps 8vw..41vw inward from each edge
-  const midY = 12 + ((seq * 19) % 44); // arches upward cleanly
-  const endX = midX + 6 + ((seq * 7) % 18); // continues outward & upward
-  const durationSec = 2.0 + ((idx * 11) % 16) * 0.17; // energetic 2.0s..4.55s
-  const delaySec = -(((idx * 13) % 28) * 0.16); // full continuous stream immediately visible
-  return { id: idx, side, sizePx, startY, midX, midY, endX, durationSec, delaySec };
+  const seq = Math.floor(idx / 2); // 0..54 per side
+  // 3 visual size tiers: large hero glossy bubbles (58-106px), medium bubbles (28-54px), fast sparkle orbs (10-24px)
+  const tier = seq % 3;
+  const sizePx =
+    tier === 0
+      ? 58 + ((seq * 17) % 48)
+      : tier === 1
+        ? 28 + ((seq * 13) % 27)
+        : 10 + ((seq * 7) % 15);
+  const startY = 8 + ((seq * 23) % 94); // gushes across the ENTIRE vertical edge (8vh..101vh)
+  const midX = 10 + ((seq * 19) % 38); // sweeps 10vw..47vw inward from each flank
+  const midY = Math.max(-6, startY - 22 - ((seq * 11) % 36));
+  const endX = midX + 8 + ((seq * 9) % 24);
+  const endY = Math.max(-24, midY - 28 - ((seq * 7) % 24));
+  const durationSec = tier === 2 ? 1.7 + ((idx * 5) % 10) * 0.14 : 2.3 + ((idx * 7) % 14) * 0.18;
+  const delaySec = -(((idx * 13) % 36) * 0.13);
+  return { id: idx, side, sizePx, startY, midX, midY, endX, endY, durationSec, delaySec };
 });
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
 const total = (n: number) => (n < 0 ? `−${Math.abs(n)}` : String(n));
 
 type Pending = { key: string; side: Side; value: number; label: string };
-type Finish = { code: string; label: string; side: Side | null; askWinner: boolean };
 type ScoreToast = { id: string; side: Side; label: string; points: number };
+
+type EndMatchFlow = {
+  step: "select" | "confirm";
+  outcomeCode: string;
+  outcomeLabel: string;
+  winnerSide: Side | null;
+};
 
 function toClock(snap: ScoreboardSnapshot): Clock {
   return {
@@ -105,12 +134,11 @@ export function LiveScoreboard(props: ScoreboardProps) {
   const [working, setWorking] = useState(false);
   const [timerWorking, setTimerWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [finish, setFinish] = useState<Finish | null>(null);
   const [soundOn, setSoundOn] = useState(true);
   const [streamConnected, setStreamConnected] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Immediate scoring notification stack (lives inside rootRef so it works in Fullscreen too!)
+  // Unified prominent scoring notification stack (identical for 2-pt, 3-pt, 4-pt; lives inside rootRef for Fullscreen!)
   const [scoreToasts, setScoreToasts] = useState<ScoreToast[]>([]);
   const toastTimersRef = useRef<Map<string, number>>(new Map());
 
@@ -127,9 +155,12 @@ export function LiveScoreboard(props: ScoreboardProps) {
   // Double-click Submission confirmation state (NEVER blocked by ordinary point saves)
   const [armedSubSide, setArmedSubSide] = useState<Side | null>(null);
   const armedSubTimerRef = useRef<number | null>(null);
-  const subSubmittingRef = useRef(false);
+  const finalizingRef = useRef(false);
 
-  // Full-screen Winner Announcement overlay (when reopening a completed match, show scorecard directly unless newly completed or user clicks Show Winner)
+  // Fullscreen-safe in-panel End Match / Record Result flow (renders inside rootRef — never exits Fullscreen!)
+  const [endFlow, setEndFlow] = useState<EndMatchFlow | null>(null);
+
+  // Full-screen opaque Winner Announcement overlay (auto-shows on newly completed match; reopenable via Show Winner)
   const [winnerDismissed, setWinnerDismissed] = useState(() => props.initial.status === "COMPLETED");
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -199,6 +230,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
     setNow(Date.now());
     setSnapshot(incoming);
     if (!wasCompleted && incoming.status === "COMPLETED") {
+      setEndFlow(null);
       setWinnerDismissed(false);
     }
   }, []);
@@ -318,7 +350,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
     }
   };
 
-  // Start / Stop Match controls
+  // Start / Stop Match controls (Stop Match pauses match & timer without finalizing!)
   const handleStartMatch = async () => {
     setError(null);
     setWorking(true);
@@ -373,7 +405,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
     await mutateTimer({ action: "SET_TIME", totalSeconds: parsed });
   };
 
-  // Scoring action (immediate visual toast + sound + sequential backend save; NEVER locks Submission)
+  // Scoring action: EVERY point value (+2, +3, +4...) triggers identical prominent notification + FX!
   const handleScorePoint = async (side: Side, code: string, label: string, value: number) => {
     if (completed || !live) return;
     clearArmedSubmission();
@@ -407,37 +439,52 @@ export function LiveScoreboard(props: ScoreboardProps) {
     setWorking(false);
   };
 
-  // Finalize helper
-  const confirmFinish = async (outcome: Finish, side: Side | null) => {
+  const scores: Record<Side, number> = { A: snapshot.scoreA, B: snapshot.scoreB };
+  for (const p of pending) scores[p.side] += p.value;
+  const leader: Side | null = scores.A > scores.B ? "A" : scores.B > scores.A ? "B" : null;
+  const winner: Side | null =
+    snapshot.winnerRegistrationId === props.registrationAId
+      ? "A"
+      : snapshot.winnerRegistrationId === props.registrationBId
+        ? "B"
+        : null;
+
+  // Authoritative finalization helper (duplicate-finalization safe!)
+  const executeFinalize = async (outcomeCode: string, outcomeLabel: string, side: Side | null) => {
+    if (completed || finalizingRef.current) return;
+    finalizingRef.current = true;
     setError(null);
     setWorking(true);
-    const winnerRegistrationId = side ? (side === "A" ? props.registrationAId : props.registrationBId) : null;
-    const result = await enqueue(() =>
-      finishMatchAction(eventId, {
-        matchId,
-        outcomeCode: outcome.code,
-        winnerRegistrationId,
-        idempotencyKey: crypto.randomUUID(),
-        expectedVersion: versionRef.current,
-      })
-    );
-    setWorking(false);
-    setFinish(null);
-    if (!result.error) {
-      setWinnerDismissed(false);
-      fx.winnerFx(
-        rootRef.current,
-        side,
-        outcome.code === "SUBMISSION" ? "Submission!" : side ? `${CORNER[side].title} wins!` : "Match over"
+    try {
+      const winnerRegistrationId = side ? (side === "A" ? props.registrationAId : props.registrationBId) : null;
+      const result = await enqueue(() =>
+        finishMatchAction(eventId, {
+          matchId,
+          outcomeCode,
+          winnerRegistrationId,
+          idempotencyKey: crypto.randomUUID(),
+          expectedVersion: versionRef.current,
+        })
       );
+      if (!result.error) {
+        setEndFlow(null);
+        setWinnerDismissed(false);
+        fx.winnerFx(
+          rootRef.current,
+          side,
+          outcomeCode === "SUBMISSION" ? "Submission!" : side ? `${CORNER[side].title} wins!` : outcomeLabel
+        );
+      }
+    } finally {
+      setWorking(false);
+      finalizingRef.current = false;
     }
   };
 
-  // Double-click Submission protection: 1st click arms immediately (even while a point save is in flight),
-  // 2nd click confirms and chains safely after any queued point save without blocking normal play!
+  // Double-click Submission protection on the main board (1st click arms, 2nd confirms immediately)
   const submissionOutcome = rules.outcomes.find((o) => o.code === "SUBMISSION");
   const handleSubmissionClick = async (side: Side) => {
-    if (!submissionOutcome || completed || !live || working || subSubmittingRef.current) return;
+    if (!submissionOutcome || completed || !live || working || finalizingRef.current) return;
 
     if (armedSubSide !== side) {
       clearArmedSubmission();
@@ -450,39 +497,62 @@ export function LiveScoreboard(props: ScoreboardProps) {
     }
 
     clearArmedSubmission();
-    subSubmittingRef.current = true;
-    try {
-      await confirmFinish(
-        { code: submissionOutcome.code, label: submissionOutcome.label, side, askWinner: false },
-        side
-      );
-    } finally {
-      subSubmittingRef.current = false;
-    }
+    await executeFinalize(submissionOutcome.code, submissionOutcome.label, side);
   };
 
-  const askFinish = (next: Finish) => {
-    if (completed) return;
+  // Open the in-fullscreen End Match / Record Result workflow (pauses running clock first, stays 100% inside Fullscreen!)
+  const openEndMatchModal = (preselectedOutcomeCode?: string) => {
+    if (completed || finalizingRef.current) return;
     clearArmedSubmission();
     if (running) void mutateTimer({ action: "PAUSE" });
-    setFinish(next);
+
+    const pointsOutcome = rules.outcomes.find((o) => o.code === "POINTS");
+    const chosen =
+      (preselectedOutcomeCode ? rules.outcomes.find((o) => o.code === preselectedOutcomeCode) : null) ??
+      (leader && pointsOutcome ? pointsOutcome : rules.outcomes[0]);
+
+    if (!chosen) {
+      setError("No official result outcomes are configured for this event.");
+      return;
+    }
+
+    const isPoints = chosen.code === "POINTS";
+    const initialWinner: Side | null = isPoints ? leader : null;
+    // If preselected a non-ambiguous Points result with a clear leader, go straight to confirm step!
+    const jumpToConfirm = Boolean(preselectedOutcomeCode && isPoints && leader && rules.winByHighestScore);
+
+    setEndFlow({
+      step: jumpToConfirm ? "confirm" : "select",
+      outcomeCode: chosen.code,
+      outcomeLabel: chosen.label,
+      winnerSide: initialWinner,
+    });
   };
 
-  const scores: Record<Side, number> = { A: snapshot.scoreA, B: snapshot.scoreB };
-  for (const p of pending) scores[p.side] += p.value;
-  const leader: Side | null = scores.A > scores.B ? "A" : scores.B > scores.A ? "B" : null;
-  const winner: Side | null =
-    snapshot.winnerRegistrationId === props.registrationAId
-      ? "A"
-      : snapshot.winnerRegistrationId === props.registrationBId
-        ? "B"
-        : null;
+  const selectedOutcomeConfig = useMemo(
+    () => (endFlow ? rules.outcomes.find((o) => o.code === endFlow.outcomeCode) ?? null : null),
+    [endFlow, rules.outcomes]
+  );
+
+  const canProceedEndFlow = useMemo(() => {
+    if (!endFlow || !selectedOutcomeConfig) return false;
+    if (selectedOutcomeConfig.code === "POINTS") {
+      if (!rules.winByHighestScore) return false;
+      if (!leader && !rules.allowTies) return false;
+      return true;
+    }
+    if (selectedOutcomeConfig.requiresExplicitWinner) {
+      return endFlow.winnerSide !== null;
+    }
+    return true;
+  }, [endFlow, selectedOutcomeConfig, rules.winByHighestScore, rules.allowTies, leader]);
+
   const showWinnerOverlay = completed && Boolean(winner) && !winnerDismissed;
 
   const errorBox = error && (
     <div
       role="alert"
-      className="fixed inset-x-3 bottom-3 z-[95] mx-auto flex max-w-xl items-center justify-between gap-3 border-2 border-black bg-[#faf8f5] px-4 py-3 text-left text-sm font-semibold text-brand-red shadow-[4px_4px_0_0_#000]"
+      className="fixed inset-x-3 bottom-3 z-[98] mx-auto flex max-w-xl items-center justify-between gap-3 border-2 border-black bg-[#faf8f5] px-4 py-3 text-left text-sm font-semibold text-brand-red shadow-[4px_4px_0_0_#000]"
     >
       <span>{error}</span>
       <button
@@ -526,38 +596,35 @@ export function LiveScoreboard(props: ScoreboardProps) {
     >
       {errorBox}
 
-      {/* IMMEDIATE SCORING NOTIFICATION STACK (inside rootRef so it works identically in Fullscreen!) */}
+      {/* PROMINENT UNIFIED SCORING NOTIFICATION POP-UP (identical for +2, +3, +4...; fullscreen-safe!) */}
       {scoreToasts.length > 0 && (
         <div
           aria-live="polite"
-          aria-label="Recent scoring notifications"
-          className="pointer-events-none fixed left-1/2 top-4 z-[85] flex w-[min(92vw,26rem)] -translate-x-1/2 flex-col items-center gap-2"
+          aria-label="Scoring notification"
+          className="pointer-events-none fixed left-1/2 top-4 z-[82] flex w-[min(92vw,30rem)] -translate-x-1/2 flex-col items-center gap-2"
         >
           {scoreToasts.map((t) => (
             <div
               key={t.id}
               className={cn(
-                "score-toast-enter flex w-full items-center justify-between gap-3 rounded-lg border-[3px] px-4 py-2.5",
+                "score-toast-enter flex w-full flex-col items-center rounded-xl border-[3px] px-6 py-3 text-center",
                 CORNER[t.side].toastBg
               )}
             >
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="rounded bg-black/25 px-2 py-0.5 text-[11px] font-black uppercase tracking-widest text-white">
-                  {CORNER[t.side].title}
-                </span>
-                <span className="text-display truncate text-lg font-bold uppercase tracking-wide">
-                  {t.label}
-                </span>
-              </div>
-              <span className="text-display shrink-0 rounded bg-white px-2.5 py-0.5 text-xl font-black tabular-nums text-black">
-                +{t.points}
-              </span>
+              <p className="text-display text-2xl font-black uppercase leading-none tracking-wider sm:text-3xl">
+                {t.label}
+              </p>
+              <p className="mt-1.5 inline-flex items-center gap-2 rounded bg-black/30 px-3 py-0.5 text-sm font-extrabold uppercase tracking-[0.2em] text-white sm:text-base">
+                <span>{CORNER[t.side].title}</span>
+                <span>·</span>
+                <span className="tabular-nums">+{t.points} {t.points === 1 ? "POINT" : "POINTS"}</span>
+              </p>
             </div>
           ))}
         </div>
       )}
 
-      {/* Top Utility Bar: Back (preserves category & tab) | Match & LIVE Indicator | Start/Stop Match, Sound, Fullscreen */}
+      {/* Top Utility Bar: Back | Match & LIVE Indicator | Start Match, Stop Match, End Match, Sound, Fullscreen */}
       <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black/15 pb-3">
         <div className="flex flex-wrap items-center gap-2">
           {props.backHref && !isFullscreen && (
@@ -581,7 +648,7 @@ export function LiveScoreboard(props: ScoreboardProps) {
                 live && streamConnected ? "live-pulse bg-white" : completed ? "bg-emerald-400" : "bg-neutral-500"
               )}
             />
-            {live ? "LIVE" : completed ? "COMPLETED" : "STOPPED"}
+            {live ? "LIVE" : completed ? "COMPLETED" : "PAUSED"}
           </span>
         </div>
 
@@ -602,10 +669,22 @@ export function LiveScoreboard(props: ScoreboardProps) {
               type="button"
               disabled={working}
               onClick={() => void handleStopMatch()}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border-2 border-black bg-neutral-900 px-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-neutral-700 disabled:opacity-40"
+              className={utilityBtn}
+              title="Pause the match timer without finalizing the match"
             >
               <Square className="size-3.5" aria-hidden="true" />
               <span>Stop Match</span>
+            </button>
+          )}
+          {!completed && (
+            <button
+              type="button"
+              disabled={working}
+              onClick={() => openEndMatchModal()}
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border-2 border-black bg-rose-800 px-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-[2px_2px_0_0_#000] hover:bg-rose-900 disabled:opacity-40"
+            >
+              <Flag className="size-3.5" aria-hidden="true" />
+              <span>End Match</span>
             </button>
           )}
           {completed && winner && winnerDismissed && (
@@ -755,17 +834,29 @@ export function LiveScoreboard(props: ScoreboardProps) {
       {(completed || timeUp || !live) && (
         <div
           role="status"
-          className="text-display rounded-lg border-2 border-black bg-black px-4 py-3 text-center text-lg uppercase tracking-wide text-white sm:text-xl"
+          className="flex flex-wrap items-center justify-center gap-3 rounded-lg border-2 border-black bg-black px-4 py-3 text-center text-white"
         >
-          {completed
-            ? winner
-              ? `${displayName(winner)} (${CORNER[winner].title}) wins · ${snapshot.resultMethod} (${total(scores.A)} – ${total(scores.B)})`
-              : `Match over · ${snapshot.resultMethod}`
-            : timeUp
-              ? leader
-                ? `Time · ${displayName(leader)} leads ${total(scores[leader])} to ${total(scores[leader === "A" ? "B" : "A"])}`
-                : "Time · Scores are level"
-              : "Match is paused — click Start Match to begin live scoring"}
+          <span className="text-display text-lg uppercase tracking-wide sm:text-xl">
+            {completed
+              ? winner
+                ? `${displayName(winner)} (${CORNER[winner].title}) wins · ${snapshot.resultMethod} (${total(scores.A)} – ${total(scores.B)})`
+                : `Match over · ${snapshot.resultMethod}`
+              : timeUp
+                ? leader
+                  ? `Time · ${displayName(leader)} leads ${total(scores[leader])} to ${total(scores[leader === "A" ? "B" : "A"])}`
+                  : "Time · Scores are level"
+                : "Match is paused — click Start Match to resume live scoring"}
+          </span>
+          {!completed && timeUp && (
+            <button
+              type="button"
+              onClick={() => openEndMatchModal(leader ? "POINTS" : undefined)}
+              className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded border-2 border-white bg-brand-red px-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-rose-700"
+            >
+              <Flag className="size-3.5" />
+              <span>End Match &amp; Record Result</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -917,37 +1008,39 @@ export function LiveScoreboard(props: ScoreboardProps) {
         })}
       </div>
 
-      {/* Record Result Outcomes (Points, Referee Stoppage, Withdrawal, DQ, Referee Decision) */}
+      {/* Quick In-Fullscreen Result Triggers (all open the fullscreen-safe End Match modal inside rootRef!) */}
       {!completed && (
-        <section className="space-y-2.5 border-t-[3px] border-black pt-4" aria-label="Record match result">
-          <h2 className="text-display inline-block bg-[#faf8f5] px-2 py-0.5 text-base font-semibold uppercase tracking-wider">
-            Record Result
-          </h2>
+        <section className="space-y-2.5 border-t-[3px] border-black pt-4" aria-label="End match and record result">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-display inline-block bg-[#faf8f5] px-2 py-0.5 text-base font-semibold uppercase tracking-wider">
+              End Match / Record Result
+            </h2>
+            <button
+              type="button"
+              disabled={working}
+              onClick={() => openEndMatchModal()}
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border-2 border-black bg-black px-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-neutral-800 disabled:opacity-40"
+            >
+              <Flag className="size-3.5" />
+              <span>End Match</span>
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2">
-            {rules.outcomes
-              .filter((o) => o.code !== "SUBMISSION")
-              .map((o) => {
-                const byPoints = o.code === "POINTS";
-                const blocked = byPoints && (!rules.winByHighestScore || (!leader && !rules.allowTies));
-                return (
-                  <button
-                    key={o.code}
-                    type="button"
-                    disabled={working || blocked}
-                    onClick={() =>
-                      askFinish({
-                        code: o.code,
-                        label: o.label,
-                        side: byPoints ? leader : null,
-                        askWinner: !byPoints && o.requiresExplicitWinner,
-                      })
-                    }
-                    className={utilityBtn}
-                  >
-                    {o.label}
-                  </button>
-                );
-              })}
+            {rules.outcomes.map((o) => {
+              const byPoints = o.code === "POINTS";
+              const blocked = byPoints && (!rules.winByHighestScore || (!leader && !rules.allowTies));
+              return (
+                <button
+                  key={o.code}
+                  type="button"
+                  disabled={working || blocked}
+                  onClick={() => openEndMatchModal(o.code)}
+                  className={utilityBtn}
+                >
+                  {o.label}
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
@@ -1011,30 +1104,274 @@ export function LiveScoreboard(props: ScoreboardProps) {
         </div>
       </section>
 
-      {/* Refined Result Confirmation Dialog with Prominent Red vs Blue Final Scores */}
-      <FinishDialog
-        finish={finish}
-        working={working}
-        names={{ A: displayName("A"), B: displayName("B") }}
-        scores={scores}
-        onCancel={() => setFinish(null)}
-        onConfirm={confirmFinish}
-      />
+      {/* ========================================================================
+          IN-FULLSCREEN END MATCH & RECORD RESULT WORKFLOW
+          Rendered directly inside rootRef (NO document.body portal!) so the
+          administrator NEVER leaves Fullscreen to record & confirm a result.
+         ======================================================================== */}
+      {endFlow && !completed && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="End match and record official result"
+          className="fixed inset-0 z-[88] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        >
+          <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-xl border-[3px] border-black bg-white p-6 text-black shadow-[10px_10px_0_0_#000]">
+            <div className="flex items-start justify-between gap-3 border-b-2 border-black/15 pb-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-red">
+                  {endFlow.step === "select" ? "Step 1 of 2 · End Match" : "Step 2 of 2 · Final Confirmation"}
+                </p>
+                <h2 className="text-display mt-0.5 text-2xl font-bold uppercase tracking-wide">
+                  {endFlow.step === "select" ? "Record Official Result" : "Confirm Official Result"}
+                </h2>
+              </div>
+              <button
+                type="button"
+                disabled={working}
+                onClick={() => setEndFlow(null)}
+                aria-label="Close end match dialog"
+                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-md border-2 border-black bg-[#faf8f5] text-black hover:bg-neutral-200 disabled:opacity-40"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
 
-      {/* FULL-SCREEN WINNER ANNOUNCEMENT: Energetic Glossy Red/Blue Bubbles Gushing From BOTH Sides */}
+            {endFlow.step === "select" ? (
+              <div className="mt-4 space-y-5">
+                {/* 1. Select Result Method */}
+                <div className="space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-neutral-700">
+                    1. Select Result Method
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {rules.outcomes.map((o) => {
+                      const active = endFlow.outcomeCode === o.code;
+                      return (
+                        <button
+                          key={o.code}
+                          type="button"
+                          onClick={() => {
+                            const isPoints = o.code === "POINTS";
+                            setEndFlow({
+                              step: "select",
+                              outcomeCode: o.code,
+                              outcomeLabel: o.label,
+                              winnerSide: isPoints ? leader : endFlow.winnerSide,
+                            });
+                          }}
+                          className={cn(
+                            "min-h-10 cursor-pointer rounded-md border-2 px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors",
+                            active
+                              ? "border-black bg-black text-white shadow-[2px_2px_0_0_#c8102e]"
+                              : "border-black/40 bg-[#faf8f5] text-black hover:border-black hover:bg-neutral-200"
+                          )}
+                        >
+                          {o.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 2. Score Summary & Winner Selection */}
+                <div className="space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-neutral-700">
+                    {selectedOutcomeConfig?.code === "POINTS"
+                      ? "2. Points Evaluation (From Final Score)"
+                      : "2. Select Winning Competitor"}
+                  </p>
+
+                  {selectedOutcomeConfig?.code === "POINTS" && !leader && !rules.allowTies && (
+                    <p className="rounded border-2 border-brand-red bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-900">
+                      Scores are currently tied ({total(scores.A)} – {total(scores.B)}). Select Referee Decision or another
+                      outcome to determine the winner.
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-3">
+                    {(["A", "B"] as const).map((side) => {
+                      const isPoints = selectedOutcomeConfig?.code === "POINTS";
+                      const chosen = isPoints ? leader === side : endFlow.winnerSide === side;
+                      const interactive = !isPoints && Boolean(selectedOutcomeConfig?.requiresExplicitWinner);
+
+                      return (
+                        <button
+                          key={side}
+                          type="button"
+                          disabled={!interactive}
+                          onClick={() => {
+                            if (!interactive) return;
+                            setEndFlow((prev) => (prev ? { ...prev, winnerSide: side } : prev));
+                          }}
+                          className={cn(
+                            "flex flex-col items-center rounded-lg border-2 p-4 text-center transition-all",
+                            interactive ? "cursor-pointer" : "cursor-default",
+                            chosen
+                              ? side === "A"
+                                ? "border-brand-red bg-rose-50 ring-2 ring-brand-red shadow-[4px_4px_0_0_#000]"
+                                : "border-blue-700 bg-blue-50 ring-2 ring-blue-700 shadow-[4px_4px_0_0_#000]"
+                              : "border-black/30 bg-[#faf8f5] hover:border-black"
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white",
+                              CORNER[side].panel
+                            )}
+                          >
+                            {CORNER[side].title} Corner
+                          </span>
+                          <p className="text-display mt-2 line-clamp-2 text-lg font-bold uppercase leading-tight text-black">
+                            {displayName(side)}
+                          </p>
+                          <span className="mt-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                            Score
+                          </span>
+                          <span className={cn("text-display text-5xl font-bold leading-none tabular-nums", CORNER[side].text)}>
+                            {total(scores[side])}
+                          </span>
+                          <span
+                            className={cn(
+                              "mt-3 inline-flex items-center gap-1 rounded px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider",
+                              chosen ? "bg-black text-white" : "bg-neutral-200 text-neutral-600"
+                            )}
+                          >
+                            {chosen && <Check className="size-3" />}
+                            {chosen ? "Winner" : isPoints ? "—" : "Select Winner"}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-2 border-t border-black/15 pt-4">
+                  <button type="button" onClick={() => setEndFlow(null)} className={utilityBtn}>
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canProceedEndFlow}
+                    onClick={() =>
+                      setEndFlow((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              step: "confirm",
+                              winnerSide: prev.outcomeCode === "POINTS" ? leader : prev.winnerSide,
+                            }
+                          : prev
+                      )
+                    }
+                    className="inline-flex min-h-10 cursor-pointer items-center rounded-md border-2 border-black bg-black px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Review &amp; Confirm →
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Step 2: Review Final Scores, Method & Winner -> Confirm Official Result */
+              <div className="mt-4 space-y-5">
+                <div className="grid grid-cols-2 gap-3">
+                  {(["A", "B"] as const).map((side) => {
+                    const isSelectedWinner = endFlow.winnerSide === side;
+                    return (
+                      <div
+                        key={side}
+                        className={cn(
+                          "flex flex-col items-center rounded-lg border-2 p-4 text-center",
+                          isSelectedWinner
+                            ? side === "A"
+                              ? "border-brand-red bg-rose-50 ring-2 ring-brand-red"
+                              : "border-blue-700 bg-blue-50 ring-2 ring-blue-700"
+                            : "border-black/20 bg-neutral-100 opacity-75"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white",
+                            CORNER[side].panel
+                          )}
+                        >
+                          {CORNER[side].title} Corner
+                        </span>
+                        <p className="text-display mt-2 text-lg font-bold uppercase text-black">{displayName(side)}</p>
+                        <p className={cn("text-display mt-1 text-5xl font-bold tabular-nums", CORNER[side].text)}>
+                          {total(scores[side])}
+                        </p>
+                        {isSelectedWinner && (
+                          <span className="mt-2 rounded bg-black px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                            Official Winner
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="rounded-lg border-2 border-black bg-[#faf8f5] p-4 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      Result Method
+                    </span>
+                    <span className="font-bold uppercase">{endFlow.outcomeLabel}</span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      Official Winner
+                    </span>
+                    <span className="font-bold uppercase">
+                      {endFlow.winnerSide
+                        ? `${displayName(endFlow.winnerSide)} (${CORNER[endFlow.winnerSide].title})`
+                        : "Draw / No Winner"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap justify-between gap-2 border-t border-black/15 pt-4">
+                  <button
+                    type="button"
+                    disabled={working}
+                    onClick={() => setEndFlow((prev) => (prev ? { ...prev, step: "select" } : prev))}
+                    className={utilityBtn}
+                  >
+                    ← Back
+                  </button>
+                  <button
+                    type="button"
+                    disabled={working}
+                    onClick={() =>
+                      void executeFinalize(endFlow.outcomeCode, endFlow.outcomeLabel, endFlow.winnerSide)
+                    }
+                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md border-2 border-black bg-black px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-neutral-800 disabled:opacity-40"
+                  >
+                    <Check className="size-4" />
+                    <span>{working ? "Finalizing…" : "Confirm Official Result"}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================
+          100% OPAQUE FULL-SCREEN WINNER ANNOUNCEMENT
+          Completely hides the underlying Scoring Panel + 110 glossy Red/Blue
+          bubbles & particles gushing energetically from BOTH sides of the screen!
+         ======================================================================== */}
       {showWinnerOverlay && winner && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Winner announcement"
           className={cn(
-            "fixed inset-0 z-[80] flex items-center justify-center overflow-hidden p-6 backdrop-blur-sm",
-            winner === "A"
-              ? "bg-gradient-to-b from-rose-950/85 via-[#18070a]/90 to-rose-950/90"
-              : "bg-gradient-to-b from-blue-950/85 via-[#070f21]/90 to-blue-950/90"
+            "fixed inset-0 z-[92] flex items-center justify-center overflow-hidden p-6",
+            winner === "A" ? "winner-stage-red" : "winner-stage-blue"
           )}
         >
-          {/* 64 Energetic glossy bubbles & particles gushing from BOTH left and right ends */}
+          {/* 110 Glossy multi-size bubbles & bright particles gushing from BOTH left and right ends */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
             {WINNER_BUBBLES.map((b) => (
               <span
@@ -1053,18 +1390,19 @@ export function LiveScoreboard(props: ScoreboardProps) {
                   ["--mid-x" as string]: `${b.midX}vw`,
                   ["--mid-y" as string]: `${b.midY}vh`,
                   ["--end-x" as string]: `${b.endX}vw`,
+                  ["--end-y" as string]: `${b.endY}vh`,
                 }}
               />
             ))}
           </div>
 
-          {/* Focal-point Central Winner Card (clean UPnROLL brutalist aesthetic, always crisp & readable) */}
+          {/* Crisp Focal-Point Central Winner Card */}
           <div
             className={cn(
-              "relative z-20 flex w-full max-w-xl flex-col items-center rounded-xl border-[4px] border-black bg-white px-8 py-10 text-center sm:px-12",
+              "relative z-30 flex w-full max-w-xl flex-col items-center rounded-xl border-[4px] border-black bg-white px-8 py-10 text-center sm:px-12",
               winner === "A"
-                ? "shadow-[0_0_60px_rgba(200,16,46,0.55),12px_12px_0_0_#c8102e]"
-                : "shadow-[0_0_60px_rgba(29,78,216,0.55),12px_12px_0_0_#1d4ed8]"
+                ? "shadow-[0_0_80px_rgba(220,38,38,0.65),12px_12px_0_0_#c8102e]"
+                : "shadow-[0_0_80px_rgba(37,99,235,0.65),12px_12px_0_0_#1d4ed8]"
             )}
           >
             <div className="winner-crown-badge mb-4 flex size-20 items-center justify-center rounded-full border-[3px] border-black bg-amber-400 text-black shadow-[4px_4px_0_0_#000]">
@@ -1109,101 +1447,5 @@ export function LiveScoreboard(props: ScoreboardProps) {
         </div>
       )}
     </div>
-  );
-}
-
-function FinishDialog({
-  finish,
-  working,
-  names,
-  scores,
-  onCancel,
-  onConfirm,
-}: {
-  finish: Finish | null;
-  working: boolean;
-  names: Record<Side, string>;
-  scores: Record<Side, number>;
-  onCancel: () => void;
-  onConfirm: (finish: Finish, side: Side | null) => void;
-}) {
-  return (
-    <Dialog open={finish !== null} onOpenChange={(open) => !open && !working && onCancel()}>
-      <DialogContent className="max-w-lg border-2 border-black bg-white shadow-[8px_8px_0_0_#000]">
-        {finish && (
-          <>
-            <DialogHeader>
-              <DialogTitle className="text-display text-2xl font-bold uppercase tracking-wide">
-                {finish.side
-                  ? `${names[finish.side]} wins by ${finish.label}?`
-                  : finish.askWinner
-                    ? `${finish.label} — Select Winner`
-                    : finish.code === "POINTS"
-                      ? "Record a Draw?"
-                      : `End Match · ${finish.label}`}
-              </DialogTitle>
-              <DialogDescription>
-                Finalizes the match, records the official winner, and updates bracket &amp; rankings.
-              </DialogDescription>
-            </DialogHeader>
-
-            {/* Prominent Final Red vs Blue Score Summary */}
-            <div className="grid grid-cols-2 gap-3 py-2">
-              <div
-                className={cn(
-                  "flex flex-col items-center rounded-lg border-2 p-3 text-center",
-                  finish.side === "A" ? "border-brand-red bg-rose-50 ring-2 ring-brand-red" : "border-black/25 bg-[#faf8f5]"
-                )}
-              >
-                <span className="rounded bg-brand-red px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white">
-                  Red Corner
-                </span>
-                <p className="text-display mt-1.5 line-clamp-1 text-base font-bold uppercase text-black">{names.A}</p>
-                <p className="text-display mt-1 text-4xl font-bold tabular-nums text-brand-red">{total(scores.A)}</p>
-              </div>
-              <div
-                className={cn(
-                  "flex flex-col items-center rounded-lg border-2 p-3 text-center",
-                  finish.side === "B" ? "border-blue-700 bg-blue-50 ring-2 ring-blue-700" : "border-black/25 bg-[#faf8f5]"
-                )}
-              >
-                <span className="rounded bg-blue-700 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white">
-                  Blue Corner
-                </span>
-                <p className="text-display mt-1.5 line-clamp-1 text-base font-bold uppercase text-black">{names.B}</p>
-                <p className="text-display mt-1 text-4xl font-bold tabular-nums text-blue-700">{total(scores.B)}</p>
-              </div>
-            </div>
-
-            <DialogFooter className="gap-2">
-              <Button variant="outline" className="border-2 border-black" disabled={working} onClick={onCancel}>
-                Cancel
-              </Button>
-              {!finish.askWinner ? (
-                <Button
-                  disabled={working}
-                  loading={working}
-                  className="border-2 border-black bg-black text-white hover:bg-neutral-800"
-                  onClick={() => onConfirm(finish, finish.side)}
-                >
-                  Confirm Official Result
-                </Button>
-              ) : (
-                (["A", "B"] as const).map((side) => (
-                  <Button
-                    key={side}
-                    disabled={working}
-                    className={cn("border-2 border-black text-white", CORNER[side].panel)}
-                    onClick={() => onConfirm(finish, side)}
-                  >
-                    {names[side]}
-                  </Button>
-                ))
-              )}
-            </DialogFooter>
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
   );
 }

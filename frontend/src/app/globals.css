@@ -714,11 +714,15 @@
     .auth-gate-progress { transform: scaleX(1); }
   }
 
-  /* Scoring action notification toast pop-in inside Scoring Panel (works in fullscreen) */
+  /* Prominent unified scoring notification banner (identical for all point values, fullscreen-safe) */
   @keyframes score-toast-in {
     0% {
       opacity: 0;
-      transform: translateY(-10px) scale(0.94);
+      transform: translateY(-16px) scale(0.88);
+    }
+    65% {
+      opacity: 1;
+      transform: translateY(2px) scale(1.02);
     }
     100% {
       opacity: 1;
@@ -727,48 +731,64 @@
   }
 
   .score-toast-enter {
-    animation: score-toast-in 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: score-toast-in 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
-  /* Winner announcement: energetic glossy bubbles gushing from BOTH left & right sides */
+  /* Winner announcement: 100% opaque solid arena backdrop + energetic glossy bubbles gushing from BOTH sides */
+  .winner-stage-red {
+    background-color: #1a0307;
+    background-image:
+      radial-gradient(circle at 12% 52%, #7f0c1d 0%, transparent 48%),
+      radial-gradient(circle at 88% 52%, #7f0c1d 0%, transparent 48%),
+      radial-gradient(circle at 50% 45%, #4a0712 0%, #160205 72%);
+  }
+
+  .winner-stage-blue {
+    background-color: #050c20;
+    background-image:
+      radial-gradient(circle at 12% 52%, #133a9e 0%, transparent 48%),
+      radial-gradient(circle at 88% 52%, #133a9e 0%, transparent 48%),
+      radial-gradient(circle at 50% 45%, #0c2260 0%, #040a1a 72%);
+  }
+
   @keyframes winner-gush-left {
     0% {
-      transform: translate3d(-12vw, var(--start-y, 92vh), 0) scale(0.45);
+      transform: translate3d(-14vw, var(--start-y, 85vh), 0) scale(0.4);
       opacity: 0;
     }
-    10% {
-      opacity: 0.95;
+    8% {
+      opacity: 0.96;
     }
-    55% {
-      transform: translate3d(var(--mid-x, 26vw), var(--mid-y, 38vh), 0) scale(1.04);
-      opacity: 0.9;
+    52% {
+      transform: translate3d(var(--mid-x, 30vw), var(--mid-y, 35vh), 0) scale(1.06);
+      opacity: 0.92;
     }
-    88% {
-      opacity: 0.72;
+    86% {
+      opacity: 0.78;
     }
     100% {
-      transform: translate3d(var(--end-x, 42vw), -16vh, 0) scale(1.12);
+      transform: translate3d(var(--end-x, 52vw), var(--end-y, -18vh), 0) scale(1.16);
       opacity: 0;
     }
   }
 
   @keyframes winner-gush-right {
     0% {
-      transform: translate3d(12vw, var(--start-y, 92vh), 0) scale(0.45);
+      transform: translate3d(14vw, var(--start-y, 85vh), 0) scale(0.4);
       opacity: 0;
     }
-    10% {
-      opacity: 0.95;
+    8% {
+      opacity: 0.96;
     }
-    55% {
-      transform: translate3d(calc(var(--mid-x, 26vw) * -1), var(--mid-y, 38vh), 0) scale(1.04);
-      opacity: 0.9;
+    52% {
+      transform: translate3d(calc(var(--mid-x, 30vw) * -1), var(--mid-y, 35vh), 0) scale(1.06);
+      opacity: 0.92;
     }
-    88% {
-      opacity: 0.72;
+    86% {
+      opacity: 0.78;
     }
     100% {
-      transform: translate3d(calc(var(--end-x, 42vw) * -1), -16vh, 0) scale(1.12);
+      transform: translate3d(calc(var(--end-x, 52vw) * -1), var(--end-y, -18vh), 0) scale(1.16);
       opacity: 0;
     }
   }
@@ -778,7 +798,7 @@
       transform: translateY(0) scale(1);
     }
     50% {
-      transform: translateY(-8px) scale(1.05);
+      transform: translateY(-9px) scale(1.06);
     }
   }
 
@@ -786,7 +806,7 @@
     position: absolute;
     top: 0;
     border-radius: 9999px;
-    animation-timing-function: cubic-bezier(0.2, 0.75, 0.35, 1);
+    animation-timing-function: cubic-bezier(0.18, 0.78, 0.34, 1);
     animation-iteration-count: infinite;
     will-change: transform, opacity;
   }
@@ -804,41 +824,41 @@
   .winner-gloss-bubble::after {
     content: "";
     position: absolute;
-    top: 14%;
-    left: 18%;
-    width: 36%;
-    height: 22%;
+    top: 13%;
+    left: 17%;
+    width: 38%;
+    height: 24%;
     border-radius: 9999px;
-    background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 75%);
+    background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 75%);
     transform: rotate(-28deg);
   }
 
   .winner-gloss-bubble-red {
     background: radial-gradient(
-      circle at 32% 30%,
-      rgba(255, 232, 228, 0.8) 0%,
-      rgba(235, 96, 80, 0.78) 38%,
-      rgba(200, 16, 46, 0.92) 78%,
-      rgba(138, 16, 26, 0.96) 100%
+      circle at 30% 28%,
+      rgba(255, 236, 232, 0.9) 0%,
+      rgba(244, 92, 78, 0.86) 36%,
+      rgba(200, 16, 46, 0.95) 75%,
+      rgba(130, 12, 24, 1) 100%
     );
     box-shadow:
-      0 0 26px rgba(200, 16, 46, 0.48),
-      inset -4px -6px 12px rgba(110, 14, 14, 0.35),
-      inset 3px 3px 8px rgba(255, 255, 255, 0.5);
+      0 0 30px rgba(239, 68, 68, 0.55),
+      inset -5px -7px 14px rgba(100, 10, 16, 0.45),
+      inset 3px 3px 9px rgba(255, 255, 255, 0.58);
   }
 
   .winner-gloss-bubble-blue {
     background: radial-gradient(
-      circle at 32% 30%,
-      rgba(228, 242, 255, 0.8) 0%,
-      rgba(86, 148, 245, 0.78) 38%,
-      rgba(29, 78, 216, 0.92) 78%,
-      rgba(18, 46, 138, 0.96) 100%
+      circle at 30% 28%,
+      rgba(232, 244, 255, 0.9) 0%,
+      rgba(86, 152, 250, 0.86) 36%,
+      rgba(29, 78, 216, 0.95) 75%,
+      rgba(15, 40, 130, 1) 100%
     );
     box-shadow:
-      0 0 26px rgba(29, 78, 216, 0.48),
-      inset -4px -6px 12px rgba(15, 32, 96, 0.35),
-      inset 3px 3px 8px rgba(255, 255, 255, 0.5);
+      0 0 30px rgba(59, 130, 246, 0.55),
+      inset -5px -7px 14px rgba(12, 28, 92, 0.45),
+      inset 3px 3px 9px rgba(255, 255, 255, 0.58);
   }
 
   .winner-crown-badge {
