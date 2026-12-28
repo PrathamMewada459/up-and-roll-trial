@@ -790,7 +790,8 @@
   }
 
   .winner-slam-title {
-    -webkit-text-stroke: 3.5px #000;
+    -webkit-text-stroke: 7px #000;
+    paint-order: stroke fill;
     text-shadow: 9px 9px 0 #000;
   }
 
