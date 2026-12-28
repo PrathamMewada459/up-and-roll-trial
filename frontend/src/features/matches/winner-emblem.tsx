@@ -13,14 +13,14 @@ type LetterPose = {
   delayMs: number;
 };
 
-/** Playful arched, bouncy letter-by-letter poses for W-I-N-N-E-R */
+/** Playful arched, snugly kerned bouncy letter-by-letter poses for W-I-N-N-E-R */
 const WINNER_LETTERS: LetterPose[] = [
-  { char: "W", x: 148, y: 214, rotate: -14, delayMs: 0 },
-  { char: "I", x: 292, y: 186, rotate: -7, delayMs: 75 },
-  { char: "N", x: 414, y: 170, rotate: -3, delayMs: 150 },
-  { char: "N", x: 558, y: 188, rotate: 6, delayMs: 225 },
-  { char: "E", x: 700, y: 170, rotate: 2, delayMs: 300 },
-  { char: "R", x: 842, y: 204, rotate: 14, delayMs: 375 },
+  { char: "W", x: 222, y: 208, rotate: -12, delayMs: 0 },
+  { char: "I", x: 342, y: 184, rotate: -6, delayMs: 75 },
+  { char: "N", x: 436, y: 170, rotate: -3, delayMs: 150 },
+  { char: "N", x: 552, y: 184, rotate: 5, delayMs: 225 },
+  { char: "E", x: 666, y: 170, rotate: 2, delayMs: 300 },
+  { char: "R", x: 776, y: 198, rotate: 12, delayMs: 375 },
 ];
 
 function SparkleStar({ className, delayMs = 0 }: { className: string; delayMs?: number }) {
@@ -100,7 +100,7 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
           <polygon points="74,58 10,48 12,64" fill="#ffffff" />
         </svg>
 
-        <div className="relative w-full max-w-[min(92vw,1040px)]">
+        <div className="relative w-full max-w-[min(88vw,920px)]">
           {/* Twinkling Golden Sparkle Stars around WINNER */}
           <SparkleStar className="absolute -left-2 bottom-2 size-7 sm:left-4 sm:size-9" delayMs={0} />
           <SparkleStar className="absolute right-[24%] bottom-0 size-6 sm:size-7" delayMs={320} />
@@ -109,7 +109,7 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
           <svg
             role="img"
             aria-label="WINNER"
-            viewBox="0 0 1000 265"
+            viewBox="120 0 760 265"
             className="w-full overflow-visible drop-shadow-[0_12px_22px_rgba(0,0,0,0.5)]"
           >
             <defs>
@@ -155,9 +155,9 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
               </linearGradient>
             </defs>
 
-            {/* Playful Comic Motion Swoosh Lines beside W and R */}
+            {/* Playful Comic Motion Swoosh Lines beside W */}
             <path
-              d="M66 106 Q92 78 134 72"
+              d="M148 104 Q172 78 212 72"
               fill="none"
               stroke="#fde047"
               strokeWidth="4.5"
@@ -165,7 +165,7 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
               opacity="0.88"
             />
             <path
-              d="M78 118 Q100 96 132 92"
+              d="M160 116 Q180 96 210 92"
               fill="none"
               stroke="#fef08a"
               strokeWidth="2.5"
@@ -234,7 +234,7 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
 
             {/* Curved Golden Energy Swoosh Arc Under WINNER */}
             <path
-              d="M220 250 Q500 202 780 242 Q500 218 220 250 Z"
+              d="M250 248 Q500 202 750 242 Q500 218 250 248 Z"
               fill={`url(#${swooshGradId})`}
             />
           </svg>
