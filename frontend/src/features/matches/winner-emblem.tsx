@@ -15,7 +15,7 @@ type LetterPose = {
 
 /** Tightly closed, gently arched letter-by-letter poses for W-I-N-N-E-R */
 const WINNER_LETTERS: LetterPose[] = [
-  { char: "W", x: 276, y: 200, rotate: -9, delayMs: 0 },
+  { char: "W", x: 292, y: 196, rotate: -7, delayMs: 0 },
   { char: "I", x: 376, y: 184, rotate: -4, delayMs: 90 },
   { char: "N", x: 450, y: 176, rotate: -2, delayMs: 180 },
   { char: "N", x: 544, y: 182, rotate: 3, delayMs: 270 },
