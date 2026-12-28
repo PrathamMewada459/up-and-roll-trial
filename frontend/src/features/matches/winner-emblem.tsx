@@ -14,16 +14,16 @@ type LetterPose = {
 };
 
 /**
- * Exact chunky wide arched W-I-N-N-E-R geometry matching the championship reference:
- * Rendered with N2 nestled slightly behind N1 & E for authentic overlapping 3D depth.
+ * Smooth symmetrical rainbow-arched W-I-N-N-E-R geometry:
+ * Left half (W, I, N) rises cleanly to the crest and right half (N, E, R) mirrors the exact rainbow curve.
  */
 const WINNER_LETTERS: LetterPose[] = [
-  { char: "N", x: 556, y: 194, rotate: 7, delayMs: 240 },
   { char: "W", x: 185, y: 218, rotate: -16, delayMs: 0 },
   { char: "I", x: 320, y: 188, rotate: -8, delayMs: 80 },
-  { char: "N", x: 424, y: 166, rotate: -4, delayMs: 160 },
-  { char: "E", x: 680, y: 166, rotate: -1, delayMs: 320 },
-  { char: "R", x: 798, y: 198, rotate: 14, delayMs: 400 },
+  { char: "N", x: 424, y: 168, rotate: -3, delayMs: 160 },
+  { char: "N", x: 560, y: 168, rotate: 3, delayMs: 240 },
+  { char: "E", x: 684, y: 186, rotate: 9, delayMs: 320 },
+  { char: "R", x: 800, y: 214, rotate: 16, delayMs: 400 },
 ];
 
 function SparkleStar({ className, delayMs = 0 }: { className: string; delayMs?: number }) {
