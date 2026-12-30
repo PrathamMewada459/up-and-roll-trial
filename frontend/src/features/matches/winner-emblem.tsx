@@ -87,12 +87,12 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
   return (
     <div
       data-testid="winner-emblem"
-      className="pointer-events-none relative z-30 flex w-full max-w-6xl flex-col items-center justify-center px-3 text-center select-none"
+      className="pointer-events-none relative z-30 flex w-full max-w-[1440px] flex-col items-center justify-center px-3 text-center select-none"
     >
       {/* Volumetric radial starburst + center core flare behind WINNER (keeps outer bubbles vivid) */}
       <div
         aria-hidden="true"
-        className="winner-rays-layer pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[min(92vh,860px)] w-[min(96vw,1180px)] -translate-x-1/2 -translate-y-1/2"
+        className="winner-rays-layer pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[min(96vh,980px)] w-[min(98vw,1380px)] -translate-x-1/2 -translate-y-1/2"
       >
         <div
           className="winner-rays-spin absolute inset-0 rounded-full opacity-55"
@@ -103,7 +103,7 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
           }}
         />
         <div
-          className="winner-core-flare absolute left-1/2 top-[56%] h-64 w-[min(86vw,780px)] -translate-x-1/2 -translate-y-1/2 rounded-full blur-2xl"
+          className="winner-core-flare absolute left-1/2 top-[56%] h-72 w-[min(92vw,980px)] -translate-x-1/2 -translate-y-1/2 rounded-full blur-2xl"
           style={{
             background: `radial-gradient(ellipse at center, rgba(255,255,255,0.62) 0%, ${theme.glowRgba} 22%, ${theme.glowSoftRgba} 50%, transparent 78%)`,
           }}
@@ -118,7 +118,7 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
             role="img"
             aria-label="WINNER"
             viewBox="0 0 1120 262"
-            className="w-full max-w-[min(94vw,1000px)] overflow-visible"
+            className="w-full max-w-[min(94vw,1220px)] overflow-visible"
             style={{ filter: `drop-shadow(0 0 26px ${theme.glowSoftRgba}) drop-shadow(0 18px 26px rgba(0,0,0,0.62))` }}
           >
             <defs>
@@ -337,7 +337,7 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
         </div>
 
         {/* 2. Cohesive Sculpted Curved Notched Swallow-Tail Ribbon Banner (exact reference silhouette & glowing border) */}
-        <div className="winner-ribbon-unfurl relative z-20 -mt-5 w-full max-w-[min(86vw,780px)] sm:-mt-8">
+        <div className="winner-ribbon-unfurl relative z-20 -mt-6 w-full max-w-[min(86vw,960px)] sm:-mt-10">
           <svg
             viewBox="0 0 880 156"
             className="w-full overflow-visible"
