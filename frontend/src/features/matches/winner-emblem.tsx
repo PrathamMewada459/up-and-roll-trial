@@ -1,16 +1,15 @@
 "use client";
 
 import { useId } from "react";
-import { cn } from "@/lib/utils";
 import type { Side } from "./scoreboard-types";
 
 /**
- * Championship broadcast metallic Winner emblem matching the reference video:
- * - Volumetric corner-tinted radial starburst rays + glowing core flare behind the emblem
- * - Slanted bold metallic chrome-white "WINNER" with 3D deep extrusion, neon blue/red rim,
- *   horizontal speed-blur whip-slam entrance, and sweeping diagonal specular light sheen
- * - 3D notched swallow-tail dark ribbon banner that unfurls underneath WINNER before
- *   revealing the bold italic white fighter name with glowing edge flares
+ * Championship broadcast brushed-silver "WINNER" emblem closely matching the reference:
+ * - True multi-stop polished silver-chrome metal face gradient + diagonal brushed horizon sheen
+ * - Razor-crisp dark inner bevel + thin electric blue/crimson outer contour + deep 3D block depth
+ *   (so the silver lettering stays bold, bright, and dominant rather than swallowed by thick blue/red strokes)
+ * - Cohesive sculpted curved notched swallow-tail ribbon with a double-layered glowing metallic border,
+ *   dark recessed channel, curved 3D end-folds, and bright top/bottom specular flares
  */
 export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
   const uid = useId().replace(/:/g, "");
@@ -18,62 +17,72 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
 
   const theme = isRed
     ? {
-        faceTop: "#ffffff",
-        faceMid: "#fff1f2",
-        faceShade: "#f3bfc9",
-        faceBounce: "#ffe4e6",
-        faceBottom: "#e58f9f",
-        extrude: "#22040a",
-        innerBevel: "#6b0d20",
+        extrude: "#2b050c",
+        innerEdge: "#5c1122",
         rimOuter: "#fb7185",
-        rimDeep: "#dc2626",
-        glowRgba: "rgba(239, 68, 68, 0.72)",
-        glowSoftRgba: "rgba(244, 63, 94, 0.34)",
-        ribbonBgFrom: "#29050c",
-        ribbonBgMid: "#140206",
-        ribbonBgTo: "#2d060e",
-        wingFill: "#7f1227",
-        wingShadow: "#350610",
-        edgeHighlight: "#fda4af",
-        edgeMid: "#ef4444",
-        nameGlow: "rgba(251, 113, 133, 0.55)",
+        rimMid: "#e11d48",
+        rimDeep: "#9f1239",
+        glowRgba: "rgba(244, 63, 94, 0.78)",
+        glowSoftRgba: "rgba(225, 29, 72, 0.38)",
+        plateTop: "#2c0610",
+        plateMid: "#0d0104",
+        plateBottom: "#300612",
+        plateRimLight: "#fda4af",
+        plateRimMain: "#ef4444",
+        plateRimDark: "#881337",
+        wingOuter: "#be123c",
+        wingInner: "#5c091c",
+        wingStroke: "#fb7185",
+        nameBottom: "#ffe4e6",
+        nameGlow: "rgba(251, 113, 133, 0.48)",
+        silverTintMid: "#d9c2c9",
+        silverTintBottom: "#9e8590",
       }
     : {
-        faceTop: "#ffffff",
-        faceMid: "#eef6ff",
-        faceShade: "#c2d8f8",
-        faceBounce: "#eaf3ff",
-        faceBottom: "#8bb4f0",
-        extrude: "#030a24",
-        innerBevel: "#0b2a73",
+        extrude: "#020a26",
+        innerEdge: "#0b245f",
         rimOuter: "#38bdf8",
-        rimDeep: "#2563eb",
-        glowRgba: "rgba(56, 189, 248, 0.72)",
-        glowSoftRgba: "rgba(37, 99, 235, 0.36)",
-        ribbonBgFrom: "#05143a",
-        ribbonBgMid: "#02081a",
-        ribbonBgTo: "#061844",
-        wingFill: "#0f3c91",
-        wingShadow: "#051538",
-        edgeHighlight: "#7dd3fc",
-        edgeMid: "#2563eb",
-        nameGlow: "rgba(56, 189, 248, 0.58)",
+        rimMid: "#0ea5e9",
+        rimDeep: "#1d4ed8",
+        glowRgba: "rgba(56, 189, 248, 0.8)",
+        glowSoftRgba: "rgba(37, 99, 235, 0.4)",
+        plateTop: "#061947",
+        plateMid: "#010617",
+        plateBottom: "#071d52",
+        plateRimLight: "#a5f3fc",
+        plateRimMain: "#0ea5e9",
+        plateRimDark: "#1d4ed8",
+        wingOuter: "#0284c7",
+        wingInner: "#062564",
+        wingStroke: "#67e8f9",
+        nameBottom: "#dbeafe",
+        nameGlow: "rgba(56, 189, 248, 0.5)",
+        silverTintMid: "#b8c7dc",
+        silverTintBottom: "#8498b8",
       };
 
-  const faceGradId = `win-chrome-face-${uid}`;
-  const rimGradId = `win-chrome-rim-${uid}`;
+  const silverFaceId = `win-silver-face-${uid}`;
+  const silverRimId = `win-silver-rim-${uid}`;
+  const neonRimId = `win-neon-rim-${uid}`;
   const sheenGradId = `win-chrome-sheen-${uid}`;
+  const brushedPatId = `win-brushed-${uid}`;
   const textMaskId = `win-chrome-mask-${uid}`;
   const blurFilterId = `win-speed-blur-${uid}`;
 
-  // Scale font size slightly for very long names so they stay cleanly inside the ribbon plate
-  const nameLen = name.trim().length;
-  const nameSizeClass =
-    nameLen > 20
-      ? "text-[clamp(1.35rem,3.3vw,2.6rem)]"
-      : nameLen > 14
-        ? "text-[clamp(1.65rem,4.1vw,3.35rem)]"
-        : "text-[clamp(2rem,5vw,4.1rem)]";
+  const plateGradId = `win-plate-bg-${uid}`;
+  const plateBorderId = `win-plate-border-${uid}`;
+  const wingGradId = `win-wing-bg-${uid}`;
+  const nameGradId = `win-name-fill-${uid}`;
+
+  const cleanName = name.trim().toUpperCase();
+  const nameFontSize =
+    cleanName.length > 20
+      ? 46
+      : cleanName.length > 15
+        ? 56
+        : cleanName.length > 11
+          ? 66
+          : 74;
 
   return (
     <div
@@ -96,46 +105,64 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
         <div
           className="winner-core-flare absolute left-1/2 top-[56%] h-64 w-[min(86vw,780px)] -translate-x-1/2 -translate-y-1/2 rounded-full blur-2xl"
           style={{
-            background: `radial-gradient(ellipse at center, rgba(255,255,255,0.68) 0%, ${theme.glowRgba} 24%, ${theme.glowSoftRgba} 52%, transparent 78%)`,
+            background: `radial-gradient(ellipse at center, rgba(255,255,255,0.62) 0%, ${theme.glowRgba} 22%, ${theme.glowSoftRgba} 50%, transparent 78%)`,
           }}
         />
       </div>
 
       {/* Main tilted championship block (exact subtle -2.5deg upward broadcast tilt from reference video) */}
       <div className="relative flex w-full -rotate-[2.5deg] flex-col items-center">
-        {/* 1. Metallic Chrome "WINNER" with horizontal speed-blur whip-slam entrance */}
+        {/* 1. Brushed Metallic SILVER "WINNER" with 3D extrusion & crisp neon outer rim */}
         <div className="relative flex w-full items-center justify-center">
           <svg
             role="img"
             aria-label="WINNER"
-            viewBox="0 0 1120 270"
+            viewBox="0 0 1120 262"
             className="w-full max-w-[min(94vw,1000px)] overflow-visible"
-            style={{ filter: `drop-shadow(0 0 28px ${theme.glowSoftRgba}) drop-shadow(0 16px 26px rgba(0,0,0,0.58))` }}
+            style={{ filter: `drop-shadow(0 0 26px ${theme.glowSoftRgba}) drop-shadow(0 18px 26px rgba(0,0,0,0.62))` }}
           >
             <defs>
-              {/* Metallic Chrome-White Face Gradient */}
-              <linearGradient id={faceGradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={theme.faceTop} />
-                <stop offset="36%" stopColor={theme.faceMid} />
-                <stop offset="60%" stopColor={theme.faceShade} />
-                <stop offset="78%" stopColor={theme.faceBounce} />
-                <stop offset="100%" stopColor={theme.faceBottom} />
+              {/* True Polished Steel / Brushed Silver Metallic Face Gradient */}
+              <linearGradient id={silverFaceId} x1="0" y1="36" x2="0.18" y2="220" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#ffffff" />
+                <stop offset="28%" stopColor="#f8fafc" />
+                <stop offset="48%" stopColor="#e2e8f0" />
+                <stop offset="52%" stopColor="#ffffff" />
+                <stop offset="68%" stopColor={theme.silverTintMid} />
+                <stop offset="86%" stopColor="#eef2f6" />
+                <stop offset="100%" stopColor={theme.silverTintBottom} />
               </linearGradient>
 
-              {/* Neon Blue / Crimson Outer Rim Gradient */}
-              <linearGradient id={rimGradId} x1="0" y1="0" x2="1" y2="1">
+              {/* Subtle Diagonal Brushed Metal Sheen Texture */}
+              <pattern id={brushedPatId} width="120" height="120" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+                <line x1="0" y1="0" x2="120" y2="0" stroke="#ffffff" strokeOpacity="0.18" strokeWidth="1.2" />
+                <line x1="0" y1="4" x2="120" y2="4" stroke="#64748b" strokeOpacity="0.1" strokeWidth="0.9" />
+                <line x1="0" y1="11" x2="120" y2="11" stroke="#ffffff" strokeOpacity="0.14" strokeWidth="1.5" />
+                <line x1="0" y1="19" x2="120" y2="19" stroke="#334155" strokeOpacity="0.08" strokeWidth="1" />
+                <line x1="0" y1="28" x2="120" y2="28" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="1" />
+              </pattern>
+
+              {/* Crisp Inner Silver Chisel Bevel Highlight */}
+              <linearGradient id={silverRimId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#ffffff" />
+                <stop offset="55%" stopColor="#cbd5e1" />
+                <stop offset="100%" stopColor="#64748b" />
+              </linearGradient>
+
+              {/* Razor-Thin Electric Blue / Crimson Outer Neon Rim */}
+              <linearGradient id={neonRimId} x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stopColor={theme.rimOuter} />
-                <stop offset="50%" stopColor="#ffffff" stopOpacity="0.95" />
-                <stop offset="52%" stopColor={theme.rimOuter} />
+                <stop offset="35%" stopColor="#ffffff" />
+                <stop offset="55%" stopColor={theme.rimOuter} />
                 <stop offset="100%" stopColor={theme.rimDeep} />
               </linearGradient>
 
               {/* Diagonal Metallic Light Sheen Sweep */}
-              <linearGradient id={sheenGradId} x1="0" y1="0" x2="1" y2="0.15">
+              <linearGradient id={sheenGradId} x1="0" y1="0" x2="1" y2="0.18">
                 <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
-                <stop offset="38%" stopColor="#ffffff" stopOpacity="0" />
-                <stop offset="50%" stopColor="#ffffff" stopOpacity="0.92" />
-                <stop offset="62%" stopColor="#ffffff" stopOpacity="0" />
+                <stop offset="34%" stopColor="#ffffff" stopOpacity="0" />
+                <stop offset="50%" stopColor="#ffffff" stopOpacity="0.95" />
+                <stop offset="66%" stopColor="#ffffff" stopOpacity="0" />
                 <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
               </linearGradient>
 
@@ -144,15 +171,15 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
                 <feGaussianBlur in="SourceGraphic" stdDeviation="28 1.5" />
               </filter>
 
-              {/* Text Shape Mask pinned in userSpace so the diagonal sheen glides across WINNER */}
-              <mask id={textMaskId} maskUnits="userSpaceOnUse" x="0" y="0" width="1120" height="270">
+              {/* Text Shape Mask pinned in userSpace so brushed sheen glides across WINNER */}
+              <mask id={textMaskId} maskUnits="userSpaceOnUse" x="0" y="0" width="1120" height="262">
                 <g transform="skewX(-11)">
                   <text
                     x="608"
                     y="214"
                     textAnchor="middle"
                     className="text-display"
-                    fontSize="228"
+                    fontSize="232"
                     fontWeight="700"
                     letterSpacing="4"
                     fill="#ffffff"
@@ -171,12 +198,12 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
                   y="214"
                   textAnchor="middle"
                   className="text-display"
-                  fontSize="228"
+                  fontSize="232"
                   fontWeight="700"
                   letterSpacing="4"
                   fill="#ffffff"
                   stroke={theme.rimOuter}
-                  strokeWidth="16"
+                  strokeWidth="12"
                   strokeLinejoin="round"
                   paintOrder="stroke fill"
                 >
@@ -185,85 +212,122 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
               </g>
             </g>
 
-            {/* Layer B: Hero Crisp Metallic Chrome 3D "WINNER" */}
+            {/* Layer B: Hero Brushed Metallic Silver 3D "WINNER" */}
             <g className="winner-word-hero">
               <g transform="skewX(-11)">
-                {/* Deep 3D Extruded Solid Block Shadow */}
+                {/* 1a. Outer Neon Rim Around the 3D Extruded Back */}
                 <text
-                  x="617"
-                  y="227"
+                  x="616"
+                  y="225"
                   textAnchor="middle"
                   className="text-display"
-                  fontSize="228"
+                  fontSize="232"
+                  fontWeight="700"
+                  letterSpacing="4"
+                  fill={theme.rimOuter}
+                  stroke={`url(#${neonRimId})`}
+                  strokeWidth="28"
+                  strokeLinejoin="round"
+                  paintOrder="stroke fill"
+                >
+                  WINNER
+                </text>
+
+                {/* 1b. Symmetrical Outer Neon Rim Around Front Edge (top-left & edges) */}
+                <text
+                  x="608"
+                  y="214"
+                  textAnchor="middle"
+                  className="text-display"
+                  fontSize="232"
+                  fontWeight="700"
+                  letterSpacing="4"
+                  fill={theme.rimOuter}
+                  stroke={`url(#${neonRimId})`}
+                  strokeWidth="22"
+                  strokeLinejoin="round"
+                  paintOrder="stroke fill"
+                >
+                  WINNER
+                </text>
+
+                {/* 2. Deep Dark 3D Block Extrusion Behind Letters */}
+                <text
+                  x="615"
+                  y="224"
+                  textAnchor="middle"
+                  className="text-display"
+                  fontSize="232"
                   fontWeight="700"
                   letterSpacing="4"
                   fill={theme.extrude}
                   stroke={theme.extrude}
-                  strokeWidth="36"
+                  strokeWidth="20"
                   strokeLinejoin="round"
                   paintOrder="stroke fill"
                 >
                   WINNER
                 </text>
 
-                {/* Outer Glowing Neon Blue / Red Rim */}
+                {/* 3. Subtle Dark Inner Contour Separating Silver from Extrusion */}
                 <text
                   x="608"
                   y="214"
                   textAnchor="middle"
                   className="text-display"
-                  fontSize="228"
+                  fontSize="232"
                   fontWeight="700"
                   letterSpacing="4"
-                  fill={theme.rimOuter}
-                  stroke={`url(#${rimGradId})`}
-                  strokeWidth="26"
+                  fill={theme.innerEdge}
+                  stroke={theme.innerEdge}
+                  strokeWidth="12"
                   strokeLinejoin="round"
                   paintOrder="stroke fill"
                 >
                   WINNER
                 </text>
 
-                {/* Crisp Dark Inner Bevel Separator */}
+                {/* 4. Crisp Silver Outer Bevel Edge */}
                 <text
                   x="608"
                   y="214"
                   textAnchor="middle"
                   className="text-display"
-                  fontSize="228"
+                  fontSize="232"
                   fontWeight="700"
                   letterSpacing="4"
-                  fill={theme.innerBevel}
-                  stroke={theme.innerBevel}
-                  strokeWidth="11"
+                  fill={`url(#${silverFaceId})`}
+                  stroke={`url(#${silverRimId})`}
+                  strokeWidth="5"
                   strokeLinejoin="round"
                   paintOrder="stroke fill"
                 >
                   WINNER
                 </text>
 
-                {/* Main Metallic Chrome-White Letter Face */}
+                {/* 5. Main Polished Brushed-Silver Letter Face */}
                 <text
                   x="608"
                   y="214"
                   textAnchor="middle"
                   className="text-display"
-                  fontSize="228"
+                  fontSize="232"
                   fontWeight="700"
                   letterSpacing="4"
-                  fill={`url(#${faceGradId})`}
+                  fill={`url(#${silverFaceId})`}
                 >
                   WINNER
                 </text>
               </g>
 
-              {/* Diagonal Metallic Light-Sweep Sheen Clipped to Letter Face */}
+              {/* Brushed Steel Micro-Texture + Animated Light-Sweep Sheen Clipped to Letters */}
               <g mask={`url(#${textMaskId})`} aria-hidden="true">
+                <rect x="0" y="0" width="1120" height="262" fill={`url(#${brushedPatId})`} />
                 <rect
                   x="-360"
                   y="0"
                   width="360"
-                  height="270"
+                  height="262"
                   fill={`url(#${sheenGradId})`}
                   className="winner-chrome-sheen"
                 />
@@ -272,63 +336,139 @@ export function WinnerEmblem({ winner, name }: { winner: Side; name: string }) {
           </svg>
         </div>
 
-        {/* 2. 3D Notched Swallow-Tail Dark Ribbon Banner (unfurls AFTER WINNER locks in!) */}
-        <div className="winner-ribbon-unfurl relative z-20 -mt-3 flex items-center justify-center sm:-mt-6">
-          {/* Left Swallow-Tail Folded Ribbon Wing */}
+        {/* 2. Cohesive Sculpted Curved Notched Swallow-Tail Ribbon Banner (exact reference silhouette & glowing border) */}
+        <div className="winner-ribbon-unfurl relative z-20 -mt-5 w-full max-w-[min(86vw,780px)] sm:-mt-8">
           <svg
-            aria-hidden="true"
-            viewBox="0 0 92 96"
-            className="-mr-5 h-16 w-16 shrink-0 translate-y-2 sm:-mr-6 sm:h-22 sm:w-22 sm:translate-y-2.5"
+            viewBox="0 0 880 156"
+            className="w-full overflow-visible"
+            style={{ filter: `drop-shadow(0 0 18px ${theme.glowSoftRgba}) drop-shadow(0 14px 24px rgba(0,0,0,0.72))` }}
           >
-            <polygon points="88,12 6,16 32,48 4,84 88,80" fill={theme.wingFill} stroke={theme.edgeHighlight} strokeWidth="2.6" strokeLinejoin="round" />
-            <polygon points="88,12 60,26 60,80 88,80" fill={theme.wingShadow} opacity="0.9" />
-          </svg>
+            <defs>
+              {/* Deep Midnight Plate Gradient */}
+              <linearGradient id={plateGradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={theme.plateTop} />
+                <stop offset="48%" stopColor={theme.plateMid} />
+                <stop offset="100%" stopColor={theme.plateBottom} />
+              </linearGradient>
 
-          {/* Main Dark Ribbon Plate with Crisp Neon Top & Bottom Rims + Center Specular Flares */}
-          <div
-            className="relative -skew-x-10 rounded-md px-8 py-3 sm:px-14 sm:py-4"
-            style={{
-              background: `linear-gradient(180deg, ${theme.ribbonBgFrom} 0%, ${theme.ribbonBgMid} 52%, ${theme.ribbonBgTo} 100%)`,
-              borderTop: `3px solid ${theme.edgeHighlight}`,
-              borderBottom: `3px solid ${theme.edgeHighlight}`,
-              borderLeft: `2px solid ${theme.edgeMid}`,
-              borderRight: `2px solid ${theme.edgeMid}`,
-              boxShadow: `0 0 24px ${theme.glowRgba}, inset 0 0 18px ${theme.glowSoftRgba}, 0 16px 30px rgba(0,0,0,0.68)`,
-            }}
-          >
-            {/* Top Center Bright Glint Flare */}
-            <span
-              aria-hidden="true"
-              className="winner-ribbon-glint pointer-events-none absolute -top-[3px] left-1/2 h-[4px] w-28 -translate-x-1/2 rounded-full bg-white sm:w-40"
-              style={{ boxShadow: `0 0 14px 3px ${theme.edgeHighlight}, 0 0 26px ${theme.glowRgba}` }}
+              {/* Double-Layered Glowing Metallic Ribbon Border Gradient */}
+              <linearGradient id={plateBorderId} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor={theme.plateRimDark} />
+                <stop offset="18%" stopColor={theme.plateRimMain} />
+                <stop offset="50%" stopColor={theme.plateRimLight} />
+                <stop offset="82%" stopColor={theme.plateRimMain} />
+                <stop offset="100%" stopColor={theme.plateRimDark} />
+              </linearGradient>
+
+              {/* Curved Folded Swallow-Tail Wing Gradient */}
+              <linearGradient id={wingGradId} x1="0" y1="0" x2="1" y2="0.4">
+                <stop offset="0%" stopColor={theme.wingOuter} />
+                <stop offset="55%" stopColor={theme.wingInner} />
+                <stop offset="100%" stopColor={theme.extrude} />
+              </linearGradient>
+
+              {/* Crisp White-to-Ice-Silver Name Fill */}
+              <linearGradient id={nameGradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#ffffff" />
+                <stop offset="68%" stopColor="#f8fafc" />
+                <stop offset="100%" stopColor={theme.nameBottom} />
+              </linearGradient>
+            </defs>
+
+            {/* Left Folded Swallow-Tail Ribbon Wing */}
+            <path
+              d="M150,36 L26,46 L68,91 L16,138 L156,126 Z"
+              fill={`url(#${wingGradId})`}
+              stroke={theme.wingStroke}
+              strokeWidth="4.5"
+              strokeLinejoin="round"
             />
-            {/* Bottom Center Bright Glint Flare */}
-            <span
-              aria-hidden="true"
-              className="winner-ribbon-glint pointer-events-none absolute -bottom-[3px] left-1/2 h-[4px] w-28 -translate-x-1/2 rounded-full bg-white sm:w-40"
-              style={{ boxShadow: `0 0 14px 3px ${theme.edgeHighlight}, 0 0 26px ${theme.glowRgba}` }}
+            <polygon points="150,116 112,130 156,126" fill={theme.extrude} opacity="0.92" />
+
+            {/* Right Folded Swallow-Tail Ribbon Wing */}
+            <path
+              d="M730,36 L854,46 L812,91 L864,138 L724,126 Z"
+              fill={`url(#${wingGradId})`}
+              stroke={theme.wingStroke}
+              strokeWidth="4.5"
+              strokeLinejoin="round"
+            />
+            <polygon points="730,116 768,130 724,126" fill={theme.extrude} opacity="0.92" />
+
+            {/* Outer Metallic Glowing Rim Plate (curved championship banner silhouette) */}
+            <path
+              d="M118,22 Q440,2 762,22 L738,118 Q440,138 142,118 Z"
+              fill={theme.extrude}
+              stroke={`url(#${plateBorderId})`}
+              strokeWidth="9"
+              strokeLinejoin="round"
             />
 
-            {/* 3. Fighter Name (reveals cleanly inside the ribbon after it unfurls!) */}
-            <h2
-              className={cn(
-                "winner-name-reveal text-display max-w-[72vw] whitespace-nowrap font-bold italic uppercase leading-none tracking-[0.06em] text-white",
-                nameSizeClass
-              )}
-              style={{ textShadow: `0 3px 14px rgba(0,0,0,0.85), 0 0 18px ${theme.nameGlow}` }}
-            >
-              {name}
-            </h2>
-          </div>
+            {/* Recessed Dark Metallic Channel + Crisp Inner Front Plate */}
+            <path
+              d="M128,31 Q440,12 752,31 L730,109 Q440,127 150,109 Z"
+              fill={`url(#${plateGradId})`}
+              stroke={theme.wingStroke}
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            />
 
-          {/* Right Swallow-Tail Folded Ribbon Wing */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 92 96"
-            className="-ml-5 h-16 w-16 shrink-0 translate-y-2 sm:-ml-6 sm:h-22 sm:w-22 sm:translate-y-2.5"
-          >
-            <polygon points="4,12 86,16 60,48 88,84 4,80" fill={theme.wingFill} stroke={theme.edgeHighlight} strokeWidth="2.6" strokeLinejoin="round" />
-            <polygon points="4,12 32,26 32,80 4,80" fill={theme.wingShadow} opacity="0.9" />
+            {/* Top Center Bright Specular Glint Flare */}
+            <ellipse
+              cx="440"
+              cy="14"
+              rx="112"
+              ry="4.5"
+              fill="#ffffff"
+              className="winner-ribbon-glint-svg"
+              style={{ filter: `drop-shadow(0 0 10px ${theme.plateRimLight})` }}
+            />
+
+            {/* Bottom Center Bright Specular Glint Flare */}
+            <ellipse
+              cx="440"
+              cy="126"
+              rx="116"
+              ry="4.5"
+              fill="#ffffff"
+              className="winner-ribbon-glint-svg"
+              style={{ filter: `drop-shadow(0 0 10px ${theme.plateRimLight})` }}
+            />
+
+            {/* 3. Bold Italic White-Silver Fighter Name Inside the Sculpted Ribbon */}
+            <g className="winner-name-reveal">
+              <g transform="translate(440, 92) skewX(-10)">
+                <text
+                  x="0"
+                  y="3"
+                  textAnchor="middle"
+                  className="text-display"
+                  fontSize={nameFontSize}
+                  fontWeight="700"
+                  letterSpacing="2.5"
+                  fill={theme.extrude}
+                  stroke={theme.extrude}
+                  strokeWidth="8"
+                  strokeLinejoin="round"
+                  paintOrder="stroke fill"
+                >
+                  {cleanName}
+                </text>
+                <text
+                  x="0"
+                  y="0"
+                  textAnchor="middle"
+                  className="text-display"
+                  fontSize={nameFontSize}
+                  fontWeight="700"
+                  letterSpacing="2.5"
+                  fill={`url(#${nameGradId})`}
+                  style={{ filter: `drop-shadow(0 0 10px ${theme.nameGlow})` }}
+                >
+                  {cleanName}
+                </text>
+              </g>
+            </g>
           </svg>
         </div>
       </div>

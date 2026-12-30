@@ -861,14 +861,14 @@
     }
   }
 
-  @keyframes winner-ribbon-glint {
+  @keyframes winner-ribbon-glint-svg {
     0%, 100% {
       opacity: 0.72;
-      transform: translateX(-50%) scaleX(0.88);
+      transform: scaleX(0.88);
     }
     50% {
       opacity: 1;
-      transform: translateX(-50%) scaleX(1.14);
+      transform: scaleX(1.16);
     }
   }
 
@@ -924,8 +924,10 @@
     animation: winner-ribbon-unfurl 380ms cubic-bezier(0.16, 1, 0.3, 1) 660ms both;
   }
 
-  .winner-ribbon-glint {
-    animation: winner-ribbon-glint 2.2s ease-in-out 1s infinite;
+  .winner-ribbon-glint-svg {
+    transform-box: fill-box;
+    transform-origin: center center;
+    animation: winner-ribbon-glint-svg 2.2s ease-in-out 1s infinite;
   }
 
   .winner-name-reveal {
@@ -939,7 +941,7 @@
     .winner-word-hero,
     .winner-chrome-sheen,
     .winner-ribbon-unfurl,
-    .winner-ribbon-glint,
+    .winner-ribbon-glint-svg,
     .winner-name-reveal {
       animation: none !important;
       opacity: 1 !important;
