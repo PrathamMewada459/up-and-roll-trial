@@ -751,63 +751,203 @@
       radial-gradient(circle at 50% 45%, #0c2260 0%, #040a1a 72%);
   }
 
-  @keyframes winner-crown-bob {
-    0%, 100% {
-      transform: translateY(0) scale(1);
-    }
-    50% {
-      transform: translateY(-9px) scale(1.06);
-    }
-  }
-
-  /* Crisp slam-in entrance with subtle settle */
-  @keyframes winner-slam-bouncy-in {
+  /* ========================================================================
+     BROADCAST METALLIC WINNER ANIMATION SEQUENCE (matches reference video)
+     0.00s - 0.35s : Volumetric starburst & core glow flare in
+     0.16s - 0.62s : Horizontal speed-blur streak -> crisp chrome WINNER lock-in
+     0.66s - 1.00s : Notched dark ribbon banner unfurls underneath WINNER
+     0.98s - 1.30s : Fighter name snaps into razor-sharp focus inside ribbon
+     1.30s+        : Calm subtle core pulse + periodic chrome light-sweep sheen
+     ======================================================================== */
+  @keyframes winner-rays-in {
     0% {
-      transform: scale(2.4) translateY(-18px) rotate(-6deg);
+      transform: scale(0.45);
       opacity: 0;
     }
-    60% {
-      transform: scale(0.95) translateY(3px) rotate(1deg);
-      opacity: 1;
-    }
-    82% {
-      transform: scale(1.02) translateY(-2px) rotate(-0.5deg);
+    45% {
       opacity: 1;
     }
     100% {
-      transform: scale(1) translateY(0) rotate(0deg);
+      transform: scale(1);
+      opacity: 0.9;
+    }
+  }
+
+  @keyframes winner-rays-spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes winner-core-pulse {
+    0%, 100% {
+      transform: translate(-50%, -50%) scale(0.95);
+      opacity: 0.78;
+    }
+    50% {
+      transform: translate(-50%, -50%) scale(1.08);
       opacity: 1;
     }
   }
 
-  /* Gentle perched crown rock on top-left of W */
-  @keyframes winner-crown-perch {
+  @keyframes winner-word-streak {
+    0% {
+      opacity: 0;
+      transform: scaleX(1.85) scaleY(0.76);
+    }
+    28% {
+      opacity: 0.95;
+      transform: scaleX(1.28) scaleY(0.92);
+    }
+    68% {
+      opacity: 0.65;
+      transform: scaleX(1.06) scaleY(0.98);
+    }
+    100% {
+      opacity: 0;
+      transform: scaleX(1) scaleY(1);
+    }
+  }
+
+  @keyframes winner-word-hero {
+    0% {
+      opacity: 0;
+      transform: scaleX(1.36) scaleY(0.86);
+      filter: blur(10px) brightness(1.7);
+    }
+    52% {
+      opacity: 1;
+      transform: scaleX(0.96) scaleY(1.04);
+      filter: blur(0px) brightness(1.2);
+    }
+    76% {
+      transform: scaleX(1.02) scaleY(0.99);
+      filter: blur(0px) brightness(1.04);
+    }
+    100% {
+      opacity: 1;
+      transform: scaleX(1) scaleY(1);
+      filter: blur(0px) brightness(1);
+    }
+  }
+
+  @keyframes winner-chrome-sheen {
+    0%, 14% {
+      transform: translateX(0);
+    }
+    34%, 100% {
+      transform: translateX(1580px);
+    }
+  }
+
+  @keyframes winner-ribbon-unfurl {
+    0% {
+      opacity: 0;
+      transform: scaleX(0.1) scaleY(0.82);
+    }
+    62% {
+      opacity: 1;
+      transform: scaleX(1.045) scaleY(1.02);
+    }
+    82% {
+      transform: scaleX(0.985) scaleY(0.995);
+    }
+    100% {
+      opacity: 1;
+      transform: scaleX(1) scaleY(1);
+    }
+  }
+
+  @keyframes winner-ribbon-glint {
     0%, 100% {
-      transform: translate(212px, 6px) rotate(-14deg);
+      opacity: 0.72;
+      transform: translateX(-50%) scaleX(0.88);
     }
     50% {
-      transform: translate(212px, 0px) rotate(-11deg);
+      opacity: 1;
+      transform: translateX(-50%) scaleX(1.14);
     }
   }
 
-  .winner-crown-badge {
-    animation: winner-crown-bob 2.4s ease-in-out infinite;
+  @keyframes winner-name-reveal {
+    0% {
+      opacity: 0;
+      transform: scale(0.82);
+      filter: blur(9px);
+    }
+    65% {
+      opacity: 1;
+      transform: scale(1.03);
+      filter: blur(0px);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0px);
+    }
   }
 
-  .winner-crown-perch {
-    animation: winner-crown-perch 2.4s ease-in-out infinite;
+  .winner-rays-layer {
+    animation: winner-rays-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .winner-slam-bouncy {
-    animation: winner-slam-bouncy-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    will-change: transform, opacity;
+  .winner-rays-spin {
+    animation: winner-rays-spin 34s linear infinite;
+  }
+
+  .winner-core-flare {
+    animation: winner-core-pulse 2.6s ease-in-out infinite;
+  }
+
+  .winner-word-streak {
+    transform-box: fill-box;
+    transform-origin: center center;
+    opacity: 0;
+    animation: winner-word-streak 430ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+  }
+
+  .winner-word-hero {
+    transform-box: fill-box;
+    transform-origin: center center;
+    animation: winner-word-hero 460ms cubic-bezier(0.2, 0.9, 0.3, 1) 240ms both;
+  }
+
+  .winner-chrome-sheen {
+    animation: winner-chrome-sheen 4.4s ease-in-out 180ms infinite;
+  }
+
+  .winner-ribbon-unfurl {
+    transform-origin: center center;
+    animation: winner-ribbon-unfurl 380ms cubic-bezier(0.16, 1, 0.3, 1) 660ms both;
+  }
+
+  .winner-ribbon-glint {
+    animation: winner-ribbon-glint 2.2s ease-in-out 1s infinite;
+  }
+
+  .winner-name-reveal {
+    animation: winner-name-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) 960ms both;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .winner-crown-badge,
-    .winner-crown-perch,
-    .winner-slam-bouncy {
-      animation: none;
+    .winner-rays-layer,
+    .winner-rays-spin,
+    .winner-core-flare,
+    .winner-word-hero,
+    .winner-chrome-sheen,
+    .winner-ribbon-unfurl,
+    .winner-ribbon-glint,
+    .winner-name-reveal {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+      filter: none !important;
+    }
+    .winner-word-streak {
+      display: none;
     }
   }
 
